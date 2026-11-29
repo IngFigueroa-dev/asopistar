@@ -7,6 +7,7 @@ import {
   AlertTriangle
 } from 'lucide-react'
 import api from '../../services/api'
+import { exportarExcel } from './exportarExcel'
 
 // ─── CONFIGURACIÓN DE REPORTES ───────────────────────────────────────────────
 
@@ -206,21 +207,62 @@ const COLOR_MAP = {
 
 // ─── EXPORT HELPERS ──────────────────────────────────────────────────────────
 
+// CSV pensado para Excel en español (Colombia):
+//  - separador ";" (Excel en español usa la coma como decimal y no
+//    separa columnas con ",");
+//  - BOM UTF-8 para que tildes y ñ se vean bien;
+//  - números sin separador de miles y con coma decimal, para que Excel
+//    los reconozca como números y se puedan sumar;
+//  - mismas columnas y mismo orden que la vista de Imprimir.
+const CSV_SEP = ';'
+const pad2 = n => String(n).padStart(2, '0')
+
+const csvValor = (value, format) => {
+  if (value === null || value === undefined || value === '') return ''
+  switch (format) {
+    case 'datetime': {
+      const d = new Date(value)
+      if (isNaN(d)) return String(value)
+      return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+    }
+    case 'date': {
+      const [y, m, d] = String(value).slice(0, 10).split('-')
+      return d ? `${d}/${m}/${y}` : String(value)
+    }
+    case 'number':
+    case 'decimal':
+    case 'currency': {
+      const n = Number(value)
+      return isNaN(n) ? String(value) : String(n).replace('.', ',')
+    }
+    default:
+      return String(value)
+  }
+}
+
+const csvCelda = (texto) => {
+  let t = String(texto)
+  // Evita que Excel interprete un texto como fórmula (=, +, -, @)
+  if (/^[=+\-@]/.test(t) && isNaN(Number(t.replace(',', '.')))) t = "'" + t
+  return /[";\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
+}
+
 const exportCSV = (datos, columnas, nombreReporte) => {
-  const headers = columnas.map(c => c.label).join(',')
+  const headers = columnas.map(c => csvCelda(c.label)).join(CSV_SEP)
   const rows = datos.map(row =>
-    columnas.map(c => {
-      const val = formatValue(row[c.key], c.format === 'badge' ? null : c.format)
-      return `"${val}"`
-    }).join(',')
+    columnas.map(c => csvCelda(csvValor(row[c.key], c.format === 'badge' ? null : c.format))).join(CSV_SEP)
   )
-  const csv = [headers, ...rows].join('\n')
+  const csv = [headers, ...rows].join('\r\n')
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `${nombreReporte}_${new Date().toISOString().split('T')[0]}.csv`
+  const hoy = new Date()
+  const fecha = `${hoy.getFullYear()}-${pad2(hoy.getMonth() + 1)}-${pad2(hoy.getDate())}`
+  a.download = `${nombreReporte.replace(/\s+/g, '_')}_${fecha}.csv`
+  document.body.appendChild(a)
   a.click()
+  a.remove()
   URL.revokeObjectURL(url)
 }
 
@@ -301,6 +343,7 @@ function Reportes() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [filtros, setFiltros] = useState({})
+  const [exportandoExcel, setExportandoExcel] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   const [ordenCol, setOrdenCol] = useState(null)
   const [ordenDir, setOrdenDir] = useState('asc')
@@ -541,7 +584,35 @@ function Reportes() {
           {consultado && datos.length > 0 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <button
+                onClick={async () => {
+                  setExportandoExcel(true)
+                  try {
+                    await exportarExcel({ datos: datosFiltrados, config, filtrosActivos: filtros })
+                  } catch (err) {
+                    console.error(err)
+                    setError('No se pudo generar el archivo de Excel. Intente de nuevo.')
+                  } finally {
+                    setExportandoExcel(false)
+                  }
+                }}
+                disabled={exportandoExcel}
+                title="Descargar informe en Excel con formato"
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 6,
+                  padding: '8px 14px', borderRadius: 9, fontSize: 12, fontWeight: 700,
+                  border: 'none', background: '#0D9488', color: '#fff',
+                  cursor: exportandoExcel ? 'wait' : 'pointer', opacity: exportandoExcel ? 0.7 : 1,
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                {exportandoExcel
+                  ? <RefreshCw size={14} style={{ animation: 'spin 1s linear infinite' }} aria-hidden />
+                  : <FileSpreadsheet size={14} aria-hidden />}
+                {exportandoExcel ? 'Generando...' : 'Excel'}
+              </button>
+              <button
                 onClick={() => exportCSV(datosFiltrados, config.columnas, config.label)}
+                title="Datos sin formato, para importar en otros programas"
                 style={{
                   display: 'flex', alignItems: 'center', gap: 6,
                   padding: '8px 14px', borderRadius: 9, fontSize: 12, fontWeight: 600,
