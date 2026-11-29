@@ -182,6 +182,15 @@ public class SecurityConfig {
                     .hasAnyAuthority(ADMIN, VENDEDOR_INSUMOS)
                 .requestMatchers(HttpMethod.PATCH, "/ventas-insumo/**")
                     .hasAnyAuthority(ADMIN, CONTADORA, VENDEDOR_INSUMOS)
+                // Compra en línea: el productor compra y ve solo lo suyo (filtro en
+                // el servicio); el vendedor de insumos y el admin entregan.
+                .requestMatchers(HttpMethod.GET, "/pedidos-insumo/**")
+                    .hasAnyAuthority(ADMIN, VENDEDOR_INSUMOS, CONTADORA, PRODUCTOR)
+                .requestMatchers(HttpMethod.POST, "/pedidos-insumo", "/pedidos-insumo/")
+                    .hasAuthority(PRODUCTOR)
+                .requestMatchers(HttpMethod.PATCH, "/pedidos-insumo/*/entregar")
+                    .hasAnyAuthority(ADMIN, VENDEDOR_INSUMOS)
+                .requestMatchers("/pedidos-insumo/**").denyAll()
                 .requestMatchers(HttpMethod.GET, "/movimientos-insumo/**")
                     .hasAnyAuthority(ADMIN, VENDEDOR_INSUMOS, CONTADORA)
                 .requestMatchers(HttpMethod.POST, "/movimientos-insumo/**")

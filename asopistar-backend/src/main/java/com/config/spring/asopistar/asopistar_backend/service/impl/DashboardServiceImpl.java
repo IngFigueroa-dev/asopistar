@@ -21,12 +21,19 @@ import com.config.spring.asopistar.asopistar_backend.repository.DetalleEnvioLote
 import com.config.spring.asopistar.asopistar_backend.repository.InsumoRepository;
 import com.config.spring.asopistar.asopistar_backend.repository.VentaInsumoRepository;
 import com.config.spring.asopistar.asopistar_backend.repository.PuntoVentaRepository;
+import com.config.spring.asopistar.asopistar_backend.repository.MortalidadSiembraRepository;
+import com.config.spring.asopistar.asopistar_backend.dto.response.CausaMortalidadDTO;
+import com.config.spring.asopistar.asopistar_backend.entity.CausaMortalidad;
+import com.config.spring.asopistar.asopistar_backend.entity.Siembra;
 import com.config.spring.asopistar.asopistar_backend.service.DashboardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.HashMap;
+import java.util.Map;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +57,10 @@ public class DashboardServiceImpl implements DashboardService {
     private final DetalleEnvioLoteRepository detalleEnvioLoteRepo;
     private final InsumoRepository             insumoRepo;
     private final VentaInsumoRepository        ventaInsumoRepo;
+    private final MortalidadSiembraRepository  mortalidadRepo;
+
+    /** Umbral de mortalidad acumulada (%) a partir del cual una siembra genera alerta. */
+    private static final double UMBRAL_MORTALIDAD_ALTA = 10.0;
 
     // ── Helpers de fecha ──────────────────────────────────────────────────────
 
@@ -68,6 +79,8 @@ public class DashboardServiceImpl implements DashboardService {
     public DashboardProduccionDTO obtenerProduccion() {
 
         BigDecimal pesoPromedio = seguimientoRepo.findPesoPromedioUltimoSeguimiento();
+        Long muertesActivas = mortalidadRepo.sumCantidadPorEstadoSiembra("EN_CURSO");
+        List<CausaMortalidadDTO> porCausa = mortalidadPorCausa();
 
         return DashboardProduccionDTO.builder()
                 // Siembras
@@ -87,7 +100,53 @@ public class DashboardServiceImpl implements DashboardService {
                 // Productores y estanques
                 .productoresActivos(productorRepo.countByActivoTrue())
                 .estanquesActivos(estanqueRepo.countByEstadoEstanque("ACTIVO"))
+                // Mortalidad
+                .muertesMes(mortalidadRepo.sumCantidadDesde(LocalDate.now().withDayOfMonth(1)))
+                .muertesSiembrasActivas(muertesActivas)
+                .tasaMortalidadActivas(tasa(muertesActivas, siembraRepo.sumAlevinosActivos()))
+                .tasaMortalidadCosechadas(tasa(
+                        mortalidadRepo.sumCantidadPorEstadoSiembra("COSECHADO"),
+                        siembraRepo.findByEstado("COSECHADO").stream()
+                                .mapToLong(s -> s.getCantidadAlevinos() != null ? s.getCantidadAlevinos() : 0).sum()))
+                .siembrasMortalidadAlta(contarSiembrasMortalidadAlta())
+                .causaPrincipalMortalidad(porCausa.isEmpty() ? null : porCausa.get(0).getNombre())
+                .mortalidadPorCausa(porCausa)
                 .build();
+    }
+
+    // ── Helpers de mortalidad ─────────────────────────────────────────────────
+
+    private static BigDecimal tasa(Long muertes, Long alevinos) {
+        if (muertes == null || alevinos == null || alevinos <= 0) return BigDecimal.ZERO.setScale(2);
+        return BigDecimal.valueOf(muertes * 100.0 / alevinos).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /** Siembras EN_CURSO cuya mortalidad acumulada supera el umbral. */
+    private long contarSiembrasMortalidadAlta() {
+        Map<Integer, Long> muertes = new HashMap<>();
+        for (Object[] f : mortalidadRepo.sumCantidadAgrupadoPorSiembra())
+            muertes.put((Integer) f[0], ((Number) f[1]).longValue());
+        long n = 0;
+        for (Siembra s : siembraRepo.findByEstado("EN_CURSO")) {
+            Integer alev = s.getCantidadAlevinos();
+            if (alev != null && alev > 0
+                    && muertes.getOrDefault(s.getIdSiembra(), 0L) * 100.0 / alev > UMBRAL_MORTALIDAD_ALTA) n++;
+        }
+        return n;
+    }
+
+    /** Muertes por causa en los últimos 90 días, de mayor a menor. */
+    private List<CausaMortalidadDTO> mortalidadPorCausa() {
+        List<CausaMortalidadDTO> lista = new ArrayList<>();
+        for (Object[] f : mortalidadRepo.sumPorCausaDesde(LocalDate.now().minusDays(90))) {
+            String codigo = (String) f[0];
+            lista.add(CausaMortalidadDTO.builder()
+                    .codigo(codigo)
+                    .nombre(CausaMortalidad.nombreDe(codigo))
+                    .cantidad(((Number) f[1]).longValue())
+                    .build());
+        }
+        return lista;
     }
 
     // ── Planta ────────────────────────────────────────────────────────────────
@@ -226,6 +285,17 @@ public class DashboardServiceImpl implements DashboardService {
                     .modulo("PRODUCCION")
                     .titulo("Siembras sin seguimiento")
                     .descripcion(sinSeguimiento + " siembra(s) activa(s) aún no han sido visitadas por el biólogo.")
+                    .build());
+        }
+
+        // ── ALTA: siembras con mortalidad acumulada mayor al 10 % ─────────────
+        long mortalidadAlta = contarSiembrasMortalidadAlta();
+        if (mortalidadAlta > 0) {
+            alertas.add(AlertaDTO.builder()
+                    .prioridad("ALTA")
+                    .modulo("PRODUCCION")
+                    .titulo("Mortalidad alta")
+                    .descripcion(mortalidadAlta + " siembra(s) en curso superan el 10 % de mortalidad. Revise la causa y pida visita del biólogo.")
                     .build());
         }
 

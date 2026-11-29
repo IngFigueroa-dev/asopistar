@@ -24,3 +24,10 @@ export const createMovimiento       = (data)     => api.post('/movimientos-insum
 
 // ── Productores (para selector en formulario de venta) ─────────
 export const getProductoresActivos  = ()         => api.get('/productores/activos')
+
+// ── Compra en línea (pedidos del productor) ────────────────────
+export const getPedidos             = ()         => api.get('/pedidos-insumo')
+export const getResumenPedidos      = ()         => api.get('/pedidos-insumo/resumen')
+export const getMetodosPagoPedido   = ()         => api.get('/pedidos-insumo/metodos-pago')
+export const comprarInsumos         = (data)     => api.post('/pedidos-insumo', data)
+export const entregarPedido         = (id)       => api.patch(`/pedidos-insumo/${id}/entregar`)

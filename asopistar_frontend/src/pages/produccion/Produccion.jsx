@@ -14,6 +14,7 @@ import {
   Heart, Lock, X, AlertCircle, Layers,
 } from 'lucide-react'
 import api from '../../services/api'
+import MortalidadPanel, { BadgeMortalidad } from './MortalidadPanel'
 
 // ─── Paleta — tokens idénticos al Dashboard y Productores ────────────────────
 const C = {
@@ -381,7 +382,7 @@ function MiniKpi({ icon: Icon, label, value, color }) {
 
 // ─── Card de siembra (vista general) ─────────────────────────────────────────
 function SiembraCard({ s, seguimientos, turnosActivos, esProductor, soloLectura,
-  onToggle, expandido, onSeguimiento, onTurno }) {
+  onToggle, expandido, onSeguimiento, onTurno, mortalidad, puedeRegistrarMortalidad, onCambioMortalidad }) {
   const segsS = seguimientos[s.idSiembra]
   const aptaParaCosecha = segsS && segsS.length > 0 && segsS[0]?.aptoCosecha === 'Y'
   const tieneTurno = turnosActivos.some(t => t.idSiembra === s.idSiembra)
@@ -482,6 +483,7 @@ function SiembraCard({ s, seguimientos, turnosActivos, esProductor, soloLectura,
               <span style={{ fontSize: 11, fontWeight: 700, color: '#166534' }}>Apto para cosechar</span>
             </div>
           )}
+          <BadgeMortalidad resumen={mortalidad} />
           <BadgeEstado estado={s.estado} />
           {renderAccion()}
           <button onClick={() => onToggle(s.idSiembra)} style={{
@@ -600,6 +602,9 @@ function SiembraCard({ s, seguimientos, turnosActivos, esProductor, soloLectura,
             </div>
           )}
 
+          {/* Mortalidad de peces */}
+          <MortalidadPanel siembra={s} puedeRegistrar={puedeRegistrarMortalidad} onCambio={onCambioMortalidad} />
+
           {/* Banner reservar turno */}
           {esProductor && s.estado === 'EN_CURSO' && segsS?.length > 0 && aptaParaCosecha && !tieneTurno && (
             <div style={{
@@ -653,6 +658,8 @@ function ProduccionGeneral() {
   const [filtro,            setFiltro]            = useState('TODOS')
   const [expandido,         setExpandido]         = useState(null)
   const [seguimientos,      setSeguimientos]      = useState({})
+  const [mortalidad,        setMortalidad]        = useState({})
+  const puedeRegistrarMortalidad = esProductor || rol === 'ROLE_ADMINISTRADOR_GENERAL'
 
   const [mostrarModalSiembra,     setMostrarModalSiembra]     = useState(false)
   const [mostrarModalSeguimiento, setMostrarModalSeguimiento] = useState(false)
@@ -692,6 +699,14 @@ function ProduccionGeneral() {
     } catch (err) { console.error('Error cargando siembras:', err) }
     finally { setLoading(false) }
   }, [esProductor, idProductor])
+
+  // Tasa de mortalidad por siembra (el backend solo devuelve las propias al productor)
+  const cargarMortalidad = useCallback(async () => {
+    try {
+      const res = await api.get('/mortalidades/resumen')
+      setMortalidad(Object.fromEntries(res.data.map(r => [r.idSiembra, r])))
+    } catch (err) { console.error('Error cargando mortalidad:', err) }
+  }, [])
 
   const cargarEspecies = useCallback(async () => {
     try { const res = await api.get('/especies'); setEspecies(res.data) }
@@ -737,10 +752,10 @@ function ProduccionGeneral() {
     Promise.all([
       // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
       cargarSiembras(), cargarEspecies(), cargarEstanques(),
-      cargarEstanquesOcupados(), cargarTurnosActivos(),
+      cargarEstanquesOcupados(), cargarTurnosActivos(), cargarMortalidad(),
     ])
   }, [cargarSiembras, cargarEspecies, cargarEstanques,
-      cargarEstanquesOcupados, cargarTurnosActivos])
+      cargarEstanquesOcupados, cargarTurnosActivos, cargarMortalidad])
 
   const toggleExpandir = (idSiembra) => {
     if (expandido === idSiembra) { setExpandido(null) }
@@ -975,6 +990,9 @@ function ProduccionGeneral() {
                 expandido={expandido}
                 onSeguimiento={abrirModalSeguimiento}
                 onTurno={abrirModalTurno}
+                mortalidad={mortalidad[s.idSiembra]}
+                puedeRegistrarMortalidad={puedeRegistrarMortalidad}
+                onCambioMortalidad={cargarMortalidad}
               />
             ))}
           </div>
@@ -1415,6 +1433,9 @@ function PanelSiembraBio({ siembra, seguimientos: segs, loadingSegs, onRegistrar
           })}
         </div>
       )}
+
+      {/* Mortalidad de peces: el biólogo también puede registrarla en su visita */}
+      <MortalidadPanel siembra={siembra} puedeRegistrar />
     </div>
   )
 }

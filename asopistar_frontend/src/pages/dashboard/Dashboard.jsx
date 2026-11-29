@@ -14,7 +14,7 @@ import {
   RefreshCw, Fish, Calendar, CheckCircle2, Clock, Waves,
   Zap, ArrowUpRight, ArrowDownRight, Package, Snowflake,
   Send, DollarSign, AlertTriangle, Users, TrendingUp, Truck, FlaskConical,
-  BarChart3, AlertCircle,
+  BarChart3, AlertCircle, Skull,
 } from 'lucide-react'
 import { useDashboard } from './hooks/useDashboard'
 import { ROL_LABELS }   from '../../config/navItemsByRol'
@@ -263,6 +263,7 @@ function KpiCard({ label, value, icon:Icon, color, spark, sub, trend, loading, f
     if (v==null) return '—'
     const n=Number(v); if(isNaN(n)) return v
     if (fmt==='$')  return '$'+n.toLocaleString('es-CO',{maximumFractionDigits:0})
+    if (fmt==='%')  return n.toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1})+' %'
     if (fmt==='kg') return n.toLocaleString('es-CO',{minimumFractionDigits:1})+' kg'
     return n.toLocaleString('es-CO')
   }
@@ -398,6 +399,8 @@ function Insights({ produccion, planta, comercial, finanzas, insumos, alertas })
     insights.push({e:'🎣',c:C.teal,  t:`${pd.siembrasListasParaCosechar} siembra(s) aprobadas listas para cosechar — coordinar turno con productores.`})
   if (pd?.siembrasSinSeguimiento>0)
     insights.push({e:'🔬',c:C.red,   t:`${pd.siembrasSinSeguimiento} siembra(s) sin visita del biólogo — riesgo de cosecha tardía.`})
+  if (pd?.siembrasMortalidadAlta>0)
+    insights.push({e:'🐟',c:C.red,   t:`${pd.siembrasMortalidadAlta} siembra(s) en curso superan el 10 % de mortalidad.${pd.causaPrincipalMortalidad?` En los últimos 90 días la causa más frecuente fue: ${pd.causaPrincipalMortalidad.toLowerCase()}.`:''}`})
   if (pl?.lotesPendientesDecision>0)
     insights.push({e:'❄️',c:C.amber, t:`${pl.lotesPendientesDecision} lote(s) en cuarto frío sin destino — despachar pronto para liberar espacio.`})
   if (cd?.enviosPreparados>0)
@@ -549,6 +552,48 @@ function GraficaProduccion({ data, loading }) {
           <Area type="monotone" dataKey="alevinos" name="Alevinos (mil)" stroke={C.violet} strokeWidth={1.5} fill="url(#gV)" dot={false} activeDot={{r:3,fill:C.violet,strokeWidth:0}}/>
         </AreaChart>
       </ResponsiveContainer>
+    </div>
+  )
+}
+
+// ─── Mortalidad por causa (últimos 90 días) ──────────────────────────────────
+const colorTasa = t => (Number(t)||0)>10 ? C.red : (Number(t)||0)>=5 ? C.amber : C.green
+function GraficaMortalidad({ data, loading }) {
+  if (loading) return <Sk h={190}/>
+  if (!data)   return null
+  const causas = (data.mortalidadPorCausa||[]).slice(0,6).map(c=>({nombre:String(c.nombre||'').split(' (')[0],cantidad:Number(c.cantidad)||0}))
+  const tasaAct = Number(data.tasaMortalidadActivas)||0
+  const tasaCos = Number(data.tasaMortalidadCosechadas)||0
+  return (
+    <div>
+      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:14,gap:12,flexWrap:'wrap'}}>
+        <div>
+          <p style={{fontSize:14,fontWeight:700,color:'#0F172A',margin:'0 0 2px'}}>Mortalidad por causa</p>
+          <p style={{fontSize:12,color:'#94A3B8',margin:0}}>Peces muertos registrados en los últimos 90 días</p>
+        </div>
+        <div style={{display:'flex',gap:16,flexShrink:0}}>
+          {[['Siembras en curso',tasaAct],['Cosechas cerradas',tasaCos]].map(([l,v])=>(
+            <div key={l} style={{textAlign:'right'}}>
+              <p style={{fontSize:18,fontWeight:800,color:colorTasa(v),margin:0,lineHeight:1.1}}>{v.toFixed(1)} %</p>
+              <p style={{fontSize:11,color:'#94A3B8',margin:0}}>{l}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      {causas.length===0 ? (
+        <div style={{height:150,display:'flex',alignItems:'center',justifyContent:'center',background:'#F8FAFC',borderRadius:10}}>
+          <p style={{fontSize:13,color:'#94A3B8',margin:0}}>Sin muertes registradas en los últimos 90 días</p>
+        </div>
+      ) : (
+        <ResponsiveContainer width="100%" height={Math.max(150, causas.length*34)}>
+          <BarChart data={causas} layout="vertical" margin={{top:0,right:16,left:0,bottom:0}}>
+            <XAxis type="number" tick={{fontSize:11,fill:'#94A3B8'}} axisLine={false} tickLine={false} allowDecimals={false}/>
+            <YAxis type="category" dataKey="nombre" width={170} tick={{fontSize:11,fill:'#475569'}} axisLine={false} tickLine={false}/>
+            <Tooltip content={<CTip/>} cursor={{fill:'#FEF2F2'}}/>
+            <Bar dataKey="cantidad" name="Peces muertos" fill={C.red} radius={[0,6,6,0]} barSize={16}/>
+          </BarChart>
+        </ResponsiveContainer>
+      )}
     </div>
   )
 }
@@ -705,9 +750,18 @@ function DashboardProductor({ nombre }) {
     if (!idProductor){setLoading(false);return}
     ;(async()=>{
       try {
-        const [sr,tr]=await Promise.all([api.get('/siembras'),api.get(`/turnos-pesca/productor/${idProductor}`)])
+        const [sr,tr,mr]=await Promise.all([
+          api.get('/siembras'),api.get(`/turnos-pesca/productor/${idProductor}`),
+          api.get('/mortalidades/resumen').catch(()=>({data:[]})),
+        ])
         const ms=sr.data.filter(s=>s.idProductor===idProductor), mt=tr.data
+        // Tasa de mortalidad de las siembras en curso: muertes / alevinos sembrados
+        const enCursoM=mr.data.filter(r=>r.estadoSiembra==='EN_CURSO')
+        const alev=enCursoM.reduce((a,r)=>a+(r.cantidadAlevinos||0),0)
+        const muertos=enCursoM.reduce((a,r)=>a+(r.totalMuertes||0),0)
         setResumen({
+          tasaMortalidad: alev>0 ? muertos*100/alev : 0,
+          muertesEnCurso: muertos,
           totalSiembras:ms.length, enCurso:ms.filter(s=>s.estado==='EN_CURSO').length,
           cosechadas:ms.filter(s=>s.estado==='COSECHADO').length,
           turnosPendientes:mt.filter(t=>t.estado==='PENDIENTE').length,
@@ -726,7 +780,7 @@ function DashboardProductor({ nombre }) {
         <p style={{fontSize:12,color:'#94A3B8',margin:0}}>Productor · {getFecha()}</p>
       </div>
       {loading
-        ? <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10}}>{[...Array(5)].map((_,i)=><Sk key={i} h={100} r={12}/>)}</div>
+        ? <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10}}>{[...Array(6)].map((_,i)=><Sk key={i} h={100} r={12}/>)}</div>
         : resumen && (
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10}}>
             <KpiCard label="Total siembras"    value={resumen.totalSiembras}     icon={Fish}         color={C.teal}   spark={resumen.totalSiembras}/>
@@ -734,6 +788,7 @@ function DashboardProductor({ nombre }) {
             <KpiCard label="Cosechadas"        value={resumen.cosechadas}        icon={CheckCircle2} color={C.green}  spark={resumen.cosechadas}/>
             <KpiCard label="Turnos pendientes" value={resumen.turnosPendientes}  icon={Clock}        color={C.amber}  sub={resumen.turnosPendientes>0?'esperando':undefined}/>
             <KpiCard label="Confirmados"       value={resumen.turnosConfirmados} icon={Calendar}     color={C.teal}   sub={resumen.turnosConfirmados>0?'para cosechar':undefined}/>
+            <KpiCard label="Mortalidad"        value={resumen.tasaMortalidad}    icon={Skull}        color={colorTasa(resumen.tasaMortalidad)} fmt="%" sub={`${resumen.muertesEnCurso.toLocaleString('es-CO')} peces en curso`}/>
           </div>
         )
       }
@@ -787,6 +842,7 @@ function Dashboard() {
   if (secciones.includes('produccion')) {
     const d=produccion.data
     kpis.push({label:'Siembras activas',   value:d?.siembrasActivas,   icon:Fish,      color:C.teal,   spark:d?.siembrasActivas,  sub:d?.siembrasListasParaCosechar>0?`${d.siembrasListasParaCosechar} listas`:'en producción',loading:produccion.loading})
+    kpis.push({label:'Mortalidad en curso', value:d?.tasaMortalidadActivas, icon:Skull, color:colorTasa(d?.tasaMortalidadActivas), sub:`${(d?.muertesMes??0).toLocaleString('es-CO')} muertes este mes`, fmt:'%', loading:produccion.loading})
     kpis.push({label:'Productores activos',value:d?.productoresActivos,icon:Users,     color:'#8B5CF6',spark:d?.productoresActivos,sub:`${d?.estanquesActivos??'—'} estanques`,loading:produccion.loading})
   }
   if (secciones.includes('planta')) {
@@ -858,6 +914,12 @@ function Dashboard() {
               {secciones.includes('planta') && (
                 <div style={{background:'#fff',borderRadius:14,border:'1px solid #F1F5F9',padding:'20px 22px'}}>{graficas.planta_rec}</div>
               )}
+            </div>
+          )}
+          {/* Fila 1b: mortalidad de peces */}
+          {secciones.includes('produccion') && (
+            <div style={{background:'#fff',borderRadius:14,border:'1px solid #F1F5F9',padding:'20px 22px',marginBottom:14}}>
+              <GraficaMortalidad data={produccion.data} loading={produccion.loading}/>
             </div>
           )}
           {/* Fila 2: cuarto frío + ingresos */}

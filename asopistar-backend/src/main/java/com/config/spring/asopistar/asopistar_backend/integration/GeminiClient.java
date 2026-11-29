@@ -44,6 +44,17 @@ public class GeminiClient {
      *                          (lista de { "role": "user"|"model", "parts": [{ "text": "..." }] })
      */
     public String generarRespuesta(String systemInstruction, List<Map<String, Object>> contents) {
+        return generarRespuesta(systemInstruction, contents, 800);
+    }
+
+    /**
+     * Igual que el anterior, pero con un límite de tokens de salida propio.
+     * Se usa en análisis más largos (p. ej. mortalidad de una siembra).
+     * En los modelos "flash" se desactiva el razonamiento interno para que
+     * los tokens se usen en la respuesta y no se corte el texto.
+     */
+    public String generarRespuesta(String systemInstruction, List<Map<String, Object>> contents,
+                                   int maxOutputTokens) {
         if (apiKey == null || apiKey.isBlank() || apiKey.equals("PEGA_AQUI_TU_API_KEY")) {
             log.warn("gemini.api.key no está configurada en application.properties");
             return "ASOPI AI no está configurado todavía: falta la API key de Gemini en el servidor.";
@@ -56,7 +67,13 @@ public class GeminiClient {
         body.put("contents", contents);
         // Temperatura baja: respuestas más consistentes y menos "creativas",
         // adecuado para un asistente operativo que no debe inventar datos.
-        body.put("generationConfig", Map.of("temperature", 0.4, "maxOutputTokens", 800));
+        Map<String, Object> generationConfig = new HashMap<>();
+        generationConfig.put("temperature", 0.4);
+        generationConfig.put("maxOutputTokens", maxOutputTokens);
+        if (maxOutputTokens != 800 && modelo != null && modelo.contains("flash")) {
+            generationConfig.put("thinkingConfig", Map.of("thinkingBudget", 0));
+        }
+        body.put("generationConfig", generationConfig);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);

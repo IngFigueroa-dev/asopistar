@@ -1255,3 +1255,26 @@ SELECT id_especie,
        'Configuración inicial — ajustar según especie',
        'sistema'
 FROM negocio.especie;
+
+
+-- ── Mortalidad de peces por siembra (agregada el 29/11/2026) ──
+CREATE TABLE IF NOT EXISTS negocio.mortalidad_siembra (
+    id_mortalidad   SERIAL        PRIMARY KEY,
+    id_siembra      INTEGER       NOT NULL
+        REFERENCES negocio.siembra (id_siembra),
+    fecha           DATE          NOT NULL,
+    cantidad        INTEGER       NOT NULL CHECK (cantidad > 0),
+    causa           VARCHAR(30)   NOT NULL CHECK (causa IN (
+                        'BAJO_OXIGENO', 'CALIDAD_AGUA', 'TEMPERATURA',
+                        'ENFERMEDAD', 'MANEJO_ESTRES', 'DEPREDADORES',
+                        'ALIMENTACION', 'DESCONOCIDA', 'OTRA')),
+    descripcion     VARCHAR(255),
+    fecha_registro  TIMESTAMP     NOT NULL DEFAULT now(),
+    registrado_por  INTEGER
+        REFERENCES negocio.usuario (id_usuario) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_mortalidad_siembra_siembra
+    ON negocio.mortalidad_siembra (id_siembra);
+CREATE INDEX IF NOT EXISTS ix_mortalidad_siembra_fecha
+    ON negocio.mortalidad_siembra (fecha);

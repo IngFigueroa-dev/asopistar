@@ -4,19 +4,22 @@ import {
   Package, ShoppingCart, ArrowUpDown, BarChart2,
   Plus, Edit2, XCircle, AlertTriangle, CheckCircle,
   Search, RefreshCw, X, ChevronDown, ArrowUp, ArrowDown,
-  Fish, TrendingUp, DollarSign, Boxes
+  Fish, TrendingUp, DollarSign, Boxes, Truck, ClipboardList
 } from 'lucide-react'
 import {
   getInsumos, createInsumo, updateInsumo, desactivarInsumo,
   getVentas, createVenta, marcarVentaPagada,
   getMovimientos, createMovimiento,
-  getProductoresActivos
+  getProductoresActivos,
+  getPedidos, getMetodosPagoPedido, comprarInsumos, entregarPedido,
 } from '../../services/insumoService'
+import { TabComprar, TabPedidos } from './CompraEnLinea'
 
 // ── Constantes ─────────────────────────────────────────────────
 const TABS = [
   { id: 'inventario',  label: 'Inventario',  icon: Package },
   { id: 'ventas',      label: 'Ventas',      icon: ShoppingCart },
+  { id: 'pedidos',     label: 'Pedidos en línea', icon: Truck },
   { id: 'movimientos', label: 'Movimientos', icon: ArrowUpDown },
   { id: 'reportes',    label: 'Reportes',    icon: BarChart2 },
 ]
@@ -39,7 +42,14 @@ const MOV_STYLE = {
   AJUSTE:  { bg: '#EDE9FE', color: '#5B21B6', icon: ArrowUpDown },
 }
 
-const TABS_PRODUCTOR = ['inventario']
+// El productor no gestiona inventario: compra en línea y ve sus compras
+const TABS_PRODUCTOR = [
+  { id: 'comprar',     label: 'Comprar',     icon: ShoppingCart },
+  { id: 'mis-compras', label: 'Mis compras', icon: ClipboardList },
+]
+
+// Solo quien repone el inventario necesita la alerta de stock bajo
+const ROLES_ALERTA_STOCK = ['ROLE_VENDEDOR_INSUMOS', 'ROLE_ADMINISTRADOR_GENERAL']
 
 // ── Estilos reutilizables ──────────────────────────────────────
 const inputBase = {
@@ -60,8 +70,9 @@ export default function Insumos() {
   const esProductor = rol === 'ROLE_PRODUCTOR'
   const esContadora = rol === 'ROLE_CONTADORA'
   const soloLectura = esProductor || esContadora
+  const verAlertaStock = ROLES_ALERTA_STOCK.includes(rol)
 
-  const [tab, setTab]                     = useState('inventario')
+  const [tab, setTab]                     = useState(esProductor ? 'comprar' : 'inventario')
   const [insumos, setInsumos]             = useState([])
   const [ventas, setVentas]               = useState([])
   const [movimientos, setMovimientos]     = useState([])
@@ -73,35 +84,48 @@ export default function Insumos() {
   const [modalVenta, setModalVenta]       = useState(false)
   const [modalMovimiento, setModalMovimiento] = useState(false)
   const [confirmDesactivar, setConfirmDesactivar] = useState(null)
+  const [pedidos, setPedidos]             = useState([])
+  const [metodosPago, setMetodosPago]     = useState([])
+  const [carrito, setCarrito]             = useState([])
+  const [avisoCompra, setAvisoCompra]     = useState(null)
 
-  const bajoStock = insumos.filter(i => i.bajoStock && i.estado === 'ACTIVO')
+  const bajoStock = verAlertaStock
+    ? insumos.filter(i => i.bajoStock && i.estado === 'ACTIVO')
+    : []
+  const pedidosPorEntregar = pedidos.filter(p => p.estado === 'POR_ENTREGAR').length
 
   const cargarDatos = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
       if (esProductor) {
-        const ins = await getInsumos()
+        const [ins, peds, metodos] = await Promise.all([
+          getInsumos(), getPedidos(), getMetodosPagoPedido(),
+        ])
         setInsumos(ins.data)
+        setPedidos(peds.data)
+        setMetodosPago(metodos.data)
         setVentas([])
         setMovimientos([])
         setProductores([])
       } else if (esContadora) {
-        const [ins, vts, movs] = await Promise.all([
-          getInsumos(), getVentas(), getMovimientos()
+        const [ins, vts, movs, peds] = await Promise.all([
+          getInsumos(), getVentas(), getMovimientos(), getPedidos(),
         ])
         setInsumos(ins.data)
         setVentas(vts.data)
         setMovimientos(movs.data)
+        setPedidos(peds.data)
         setProductores([])
       } else {
-        const [ins, vts, movs, prods] = await Promise.all([
-          getInsumos(), getVentas(), getMovimientos(), getProductoresActivos(),
+        const [ins, vts, movs, prods, peds] = await Promise.all([
+          getInsumos(), getVentas(), getMovimientos(), getProductoresActivos(), getPedidos(),
         ])
         setInsumos(ins.data)
         setVentas(vts.data)
         setMovimientos(movs.data)
         setProductores(prods.data)
+        setPedidos(peds.data)
       }
     } catch {
       setError('No se pudo cargar la información. Verifica que el servidor esté activo.')
@@ -113,11 +137,9 @@ export default function Insumos() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
   useEffect(() => { cargarDatos() }, [cargarDatos])
 
-  const tabsVisibles = esProductor
-    ? TABS.filter(t => TABS_PRODUCTOR.includes(t.id))
-    : TABS
+  const tabsVisibles = esProductor ? TABS_PRODUCTOR : TABS
 
-  const tabActivo = esProductor && !TABS_PRODUCTOR.includes(tab) ? 'inventario' : tab
+  const tabActivo = tabsVisibles.some(t => t.id === tab) ? tab : tabsVisibles[0].id
 
   return (
     <div style={{ background: '#F8FAFC', minHeight: '100%' }}>
@@ -244,7 +266,7 @@ export default function Insumos() {
               </h1>
               <p style={{ fontSize: 13, color: '#64748B', margin: '3px 0 0', lineHeight: 1.4 }}>
                 {esProductor
-                  ? `${insumos.filter(i => i.estado === 'ACTIVO').length} insumos disponibles para consulta`
+                  ? `${insumos.filter(i => i.estado === 'ACTIVO').length} productos disponibles · compre en línea y recoja en la asociación`
                   : `${insumos.length} insumos registrados · ${ventas.length} ventas · ${movimientos.length} movimientos`
                 }
               </p>
@@ -301,6 +323,22 @@ export default function Insumos() {
         </div>
       )}
 
+      {avisoCompra && (
+        <div role="status" style={{
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '12px 16px', background: '#ECFDF5',
+          border: '1px solid #A7F3D0', borderRadius: 12,
+          fontSize: 13, color: '#065F46', marginBottom: 20,
+        }}>
+          <CheckCircle size={15} aria-hidden />
+          <span style={{ flex: 1 }}>{avisoCompra}</span>
+          <button type="button" aria-label="Cerrar aviso" onClick={() => setAvisoCompra(null)}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#065F46', display: 'flex' }}>
+            <X size={14} aria-hidden />
+          </button>
+        </div>
+      )}
+
       {error && (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10,
@@ -334,6 +372,18 @@ export default function Insumos() {
             >
               <Icon size={14} aria-hidden />
               {label}
+              {((id === 'pedidos' && pedidosPorEntregar > 0) ||
+                (id === 'mis-compras' && pedidosPorEntregar > 0) ||
+                (id === 'comprar' && carrito.length > 0)) && (
+                <span style={{
+                  background: id === 'comprar' ? '#14B8A6' : '#F97316', color: '#fff',
+                  fontSize: 10, fontWeight: 700,
+                  borderRadius: 999, minWidth: 16, height: 16, padding: '0 4px',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  {id === 'comprar' ? carrito.length : pedidosPorEntregar}
+                </span>
+              )}
               {id === 'inventario' && bajoStock.length > 0 && (
                 <span style={{
                   background: '#F59E0B', color: '#fff',
@@ -350,6 +400,33 @@ export default function Insumos() {
       </div>
 
       {/* ── CONTENIDO POR TAB ───────────────────────────────── */}
+      {tabActivo === 'comprar' && esProductor && (
+        <TabComprar
+          insumos={insumos}
+          metodosPago={metodosPago}
+          carrito={carrito}
+          setCarrito={setCarrito}
+          loading={loading}
+          onComprar={async (data) => {
+            const { data: pedido } = await comprarInsumos(data)
+            setCarrito([])
+            setAvisoCompra(`Compra #${pedido.idPedidoInsumo} registrada por $${Number(pedido.total).toLocaleString('es-CO')}. Sus productos quedan separados: recójalos en la asociación.`)
+            setTab('mis-compras')
+            cargarDatos()
+          }}
+        />
+      )}
+      {(tabActivo === 'mis-compras' || tabActivo === 'pedidos') && (
+        <TabPedidos
+          pedidos={pedidos}
+          esProductor={esProductor}
+          loading={loading}
+          onEntregar={soloLectura ? null : async (id) => {
+            await entregarPedido(id)
+            cargarDatos()
+          }}
+        />
+      )}
       {tabActivo === 'inventario' && (
         <TabInventario
           insumos={insumos}

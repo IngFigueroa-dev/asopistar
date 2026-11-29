@@ -3,6 +3,7 @@ package com.config.spring.asopistar.asopistar_backend.dto.response;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * KPIs del módulo de producción para el Dashboard.
@@ -54,4 +55,27 @@ public class DashboardProduccionDTO {
 
     /** Estanques con estado_estanque = ACTIVO. */
     private Long estanquesActivos;
+
+    // ── Mortalidad ────────────────────────────────────────────────────────────
+
+    /** Peces muertos registrados en el mes actual. */
+    private Long muertesMes;
+
+    /** Peces muertos registrados en las siembras EN_CURSO. */
+    private Long muertesSiembrasActivas;
+
+    /** muertesSiembrasActivas / alevinos de siembras EN_CURSO * 100. */
+    private BigDecimal tasaMortalidadActivas;
+
+    /** Tasa de mortalidad de las siembras ya cosechadas (ciclos cerrados). */
+    private BigDecimal tasaMortalidadCosechadas;
+
+    /** Siembras EN_CURSO con mortalidad acumulada mayor al 10 %. */
+    private Long siembrasMortalidadAlta;
+
+    /** Nombre de la causa con más muertes en los últimos 90 días (null si no hay). */
+    private String causaPrincipalMortalidad;
+
+    /** Muertes por causa en los últimos 90 días, de mayor a menor. */
+    private List<CausaMortalidadDTO> mortalidadPorCausa;
 }
