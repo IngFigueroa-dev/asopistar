@@ -5,6 +5,7 @@ import com.config.spring.asopistar.asopistar_backend.dto.response.RecepcionRespo
 import com.config.spring.asopistar.asopistar_backend.entity.Procesamiento;
 import com.config.spring.asopistar.asopistar_backend.entity.Productor;
 import com.config.spring.asopistar.asopistar_backend.entity.Recepcion;
+import com.config.spring.asopistar.asopistar_backend.entity.Siembra;
 import com.config.spring.asopistar.asopistar_backend.entity.TurnoPesca;
 import com.config.spring.asopistar.asopistar_backend.exception.BusinessException;
 import com.config.spring.asopistar.asopistar_backend.exception.ResourceNotFoundException;
@@ -13,6 +14,7 @@ import com.config.spring.asopistar.asopistar_backend.repository.LoteCuartoFrioRe
 import com.config.spring.asopistar.asopistar_backend.repository.ProcesamientoRepository;
 import com.config.spring.asopistar.asopistar_backend.repository.ProductorRepository;
 import com.config.spring.asopistar.asopistar_backend.repository.RecepcionRepository;
+import com.config.spring.asopistar.asopistar_backend.repository.SiembraRepository;
 import com.config.spring.asopistar.asopistar_backend.repository.TurnoPescaRepository;
 import com.config.spring.asopistar.asopistar_backend.service.RecepcionService;
 import org.springframework.stereotype.Service;
@@ -33,19 +35,22 @@ public class RecepcionServiceImpl implements RecepcionService {
     private final ProcesamientoRepository      procesamientoRepo;
     private final CapacidadCuartoFrioRepository capacidadRepo;
     private final LoteCuartoFrioRepository      loteRepo;
+    private final SiembraRepository             siembraRepo;
 
     public RecepcionServiceImpl(RecepcionRepository recepcionRepo,
                                 ProductorRepository productorRepo,
                                 TurnoPescaRepository turnoRepo,
                                 ProcesamientoRepository procesamientoRepo,
                                 CapacidadCuartoFrioRepository capacidadRepo,
-                                LoteCuartoFrioRepository loteRepo) {
+                                LoteCuartoFrioRepository loteRepo,
+                                SiembraRepository siembraRepo) {
         this.recepcionRepo      = recepcionRepo;
         this.productorRepo      = productorRepo;
         this.turnoRepo          = turnoRepo;
         this.procesamientoRepo  = procesamientoRepo;
         this.capacidadRepo      = capacidadRepo;
         this.loteRepo           = loteRepo;
+        this.siembraRepo        = siembraRepo;
     }
 
     // ── Registrar nueva recepción ─────────────────────────────────────────────
@@ -93,6 +98,14 @@ public class RecepcionServiceImpl implements RecepcionService {
         // Marcar el turno como REALIZADO
         turno.setEstado("REALIZADO");
         turnoRepo.save(turno);
+
+        // La recepción es la cosecha de la siembra: se cierra como COSECHADO
+        // para liberar el estanque y permitir una nueva siembra.
+        Siembra siembra = turno.getSiembra();
+        if (siembra != null && "EN_CURSO".equals(siembra.getEstado())) {
+            siembra.setEstado("COSECHADO");
+            siembraRepo.save(siembra);
+        }
 
         // Crear la primera etapa de procesamiento (PESAJE, EN_PROCESO).
         // El lote en cuarto frío se crea automáticamente cuando el

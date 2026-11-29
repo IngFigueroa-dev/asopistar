@@ -811,7 +811,6 @@ function ProduccionGeneral() {
         horaProgramada:   horaCombinada,
         tipoPrioridad:    formTurno.tipoPrioridad,
         motivoEmergencia: formTurno.motivoEmergencia || null,
-        estado:           'PENDIENTE',
         idSiembra:        siembraSeleccionada.idSiembra,
         idProductor:      idProductor,
       })

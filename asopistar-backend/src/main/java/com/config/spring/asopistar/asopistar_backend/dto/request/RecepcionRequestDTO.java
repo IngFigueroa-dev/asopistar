@@ -8,7 +8,8 @@ import java.time.LocalDateTime;
 @Data @NoArgsConstructor @AllArgsConstructor @Builder
 public class RecepcionRequestDTO {
  
-    @NotNull(message = "La fecha y hora son obligatorias")
+    // Opcional y se ignora: la recepción se registra con la hora real del
+    // servidor. Se conserva el campo para no romper clientes que aún lo envían.
     private LocalDateTime fechaHora;
  
     @NotNull(message = "Los kilos recibidos son obligatorios")

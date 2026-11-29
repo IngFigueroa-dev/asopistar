@@ -143,7 +143,7 @@ function Recepciones() {
   const [turnoSeleccionado, setTurnoSeleccionado] = useState(null)
   const [capacidad,       setCapacidad]       = useState(null)
   const [form, setForm] = useState({
-    fechaHora: '', kilosRecibidos: '',
+    kilosRecibidos: '',
     observaciones: '', idProductor: '', idTurno: '',
   })
 
@@ -206,7 +206,7 @@ function Recepciones() {
   const abrirModal = (turnoPreseleccionado = null) => {
     setError('')
     setTurnoSeleccionado(null)
-    setForm({ fechaHora: '', kilosRecibidos: '', observaciones: '', idProductor: '', idTurno: '' })
+    setForm({ kilosRecibidos: '', observaciones: '', idProductor: '', idTurno: '' })
     setMostrarModal(true)
     if (turnoPreseleccionado) {
       setTimeout(() => handleTurnoChange(String(turnoPreseleccionado.idTurno)), 0)
@@ -217,7 +217,7 @@ function Recepciones() {
     setMostrarModal(false)
     setError('')
     setTurnoSeleccionado(null)
-    setForm({ fechaHora: '', kilosRecibidos: '', observaciones: '', idProductor: '', idTurno: '' })
+    setForm({ kilosRecibidos: '', observaciones: '', idProductor: '', idTurno: '' })
   }
 
   const handleSubmit = async (e) => {
@@ -229,7 +229,6 @@ function Recepciones() {
         kilosRecibidos: parseFloat(form.kilosRecibidos),
         idProductor:    parseInt(form.idProductor),
         idTurno:        parseInt(form.idTurno),
-        fechaHora:      form.fechaHora + ':00',
       })
       cerrarModal()
       await Promise.all([cargarRecepciones(), cargarTurnos()])
@@ -588,15 +587,11 @@ function Recepciones() {
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
                 <div>
                   <label style={{ fontSize:12, fontWeight:700, color:T.sub, display:'block', marginBottom:6, textTransform:'uppercase', letterSpacing:'0.04em' }}>
-                    Fecha y hora *
+                    Fecha y hora
                   </label>
-                  <input
-                    type="datetime-local" required
-                    value={form.fechaHora}
-                    onChange={e => setForm({ ...form, fechaHora: e.target.value })}
-                    style={inputBase}
-                    onFocus={onFocus} onBlur={onBlur}
-                  />
+                  <div style={{ ...inputBase, background:'#F8FAFC', color:T.sub, display:'flex', alignItems:'center' }}>
+                    Se registra automáticamente al guardar
+                  </div>
                 </div>
                 <div>
                   <label style={{ fontSize:12, fontWeight:700, color:T.sub, display:'block', marginBottom:6, textTransform:'uppercase', letterSpacing:'0.04em' }}>

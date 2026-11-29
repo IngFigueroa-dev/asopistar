@@ -6,6 +6,8 @@ import com.config.spring.asopistar.asopistar_backend.entity.*;
 import com.config.spring.asopistar.asopistar_backend.exception.BusinessException;
 import com.config.spring.asopistar.asopistar_backend.exception.ResourceNotFoundException;
 import com.config.spring.asopistar.asopistar_backend.repository.*;
+import com.config.spring.asopistar.asopistar_backend.dto.request.EnvioRequestDTO;
+import com.config.spring.asopistar.asopistar_backend.service.EnvioService;
 import com.config.spring.asopistar.asopistar_backend.service.LoteCuartoFrioService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,19 +20,13 @@ import java.util.stream.Collectors;
 public class LoteCuartoFrioServiceImpl implements LoteCuartoFrioService {
 
     private final LoteCuartoFrioRepository loteCuartoFrioRepository;
-    private final EnvioRepository          envioRepository;
-    private final ClienteRepository        clienteRepository;
-    private final PuntoVentaRepository     puntoVentaRepository;
+    private final EnvioService             envioService;
 
     public LoteCuartoFrioServiceImpl(
             LoteCuartoFrioRepository loteCuartoFrioRepository,
-            EnvioRepository envioRepository,
-            ClienteRepository clienteRepository,
-            PuntoVentaRepository puntoVentaRepository) {
+            EnvioService envioService) {
         this.loteCuartoFrioRepository = loteCuartoFrioRepository;
-        this.envioRepository          = envioRepository;
-        this.clienteRepository        = clienteRepository;
-        this.puntoVentaRepository     = puntoVentaRepository;
+        this.envioService             = envioService;
     }
 
     @Override
@@ -83,42 +79,25 @@ public class LoteCuartoFrioServiceImpl implements LoteCuartoFrioService {
                 throw new BusinessException("Debe indicar la ciudad de destino");
             }
 
-            // Crear envío en módulo de Logística
-            Envio envio = new Envio();
-            envio.setFechaEnvio(LocalDateTime.now());
-            envio.setDestinoCiudad(dto.getDestinoCiudad());
-            envio.setTipoDestino(dto.getTipoDestino().toUpperCase());
-            envio.setEstado("EN_CAMINO");
-            envio.setObservaciones(dto.getObservaciones());
-
-            if ("CLIENTE".equalsIgnoreCase(dto.getTipoDestino())) {
-                if (dto.getIdCliente() == null) {
-                    throw new BusinessException("Debe seleccionar un cliente");
-                }
-                Cliente cliente = clienteRepository.findById(dto.getIdCliente())
-                        .orElseThrow(() -> new ResourceNotFoundException(
-                                "Cliente no encontrado con id: " + dto.getIdCliente()));
-                envio.setCliente(cliente);
-
-            } else if ("PUNTO_VENTA".equalsIgnoreCase(dto.getTipoDestino())) {
-                if (dto.getIdPunto() == null) {
-                    throw new BusinessException("Debe seleccionar un punto de venta");
-                }
-                PuntoVenta punto = puntoVentaRepository.findById(dto.getIdPunto())
-                        .orElseThrow(() -> new ResourceNotFoundException(
-                                "Punto de venta no encontrado con id: " + dto.getIdPunto()));
-                envio.setPuntoVenta(punto);
-            } else {
-                throw new BusinessException("Tipo de destino inválido. Use CLIENTE o PUNTO_VENTA");
-            }
-
-            Envio envioGuardado = envioRepository.save(envio);
-
-            // Marcar lote como despachado
-            lote.setEstado(false);                   // despachado
-            lote.setEstadoDecision("DESPACHADO");
-            lote.setEnvio(envioGuardado);
+            // Crear el envío con el mismo proceso de Logística: genera el
+            // código de guía, registra el lote en detalle_envio_lote con sus
+            // kilos, lo marca DESPACHADO y deja el envío en PREPARADO.
+            // EnvioService solo acepta lotes ALMACENADOS, así que primero se
+            // ingresa el lote al cuarto frío dentro de la misma transacción.
+            lote.setEstado(true);
+            lote.setEstadoDecision("ALMACENADO");
             loteCuartoFrioRepository.save(lote);
+
+            EnvioRequestDTO envioDto = new EnvioRequestDTO();
+            envioDto.setTipoDestino(dto.getTipoDestino());
+            envioDto.setDestinoCiudad(dto.getDestinoCiudad());
+            envioDto.setIdCliente(dto.getIdCliente());
+            envioDto.setIdPunto(dto.getIdPunto());
+            envioDto.setObservaciones(dto.getObservaciones());
+            envioDto.setIdLotes(List.of(lote.getIdLote()));
+            envioService.crear(envioDto);
+
+            lote = loteCuartoFrioRepository.findById(idLote).orElseThrow();
 
         } else {
             throw new BusinessException("Decisión inválida. Use ALMACENAR o DESPACHAR");

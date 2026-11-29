@@ -740,7 +740,7 @@ function Almacenamiento() {
                   }}>
                     <Truck size={15} color={T.blue} aria-hidden />
                     <p style={{ fontSize: 12, color: '#1D4ED8', margin: 0, fontWeight: 600 }}>
-                      Se creará un envío en estado <strong>EN_CAMINO</strong> en el módulo de Logística.
+                      Se creará un envío en estado <strong>PREPARADO</strong>, con su código de guía, en el módulo de Logística.
                     </p>
                   </div>
                 </>
