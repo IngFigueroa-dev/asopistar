@@ -19,8 +19,9 @@ public class TurnoPescaRequestDTO {
     // Solo obligatorio si tipoPrioridad = EMERGENCIA
     private String motivoEmergencia;
  
-    @NotBlank(message = "El estado es obligatorio")
-    private String estado;   // PENDIENTE, CONFIRMADO, REALIZADO, CANCELADO
+    // Opcional y se ignora: todo turno nuevo se crea en PENDIENTE.
+    // Se conserva el campo para no romper clientes que aún lo envían.
+    private String estado;
  
     @NotNull(message = "La siembra es obligatoria")
     private Integer idSiembra;

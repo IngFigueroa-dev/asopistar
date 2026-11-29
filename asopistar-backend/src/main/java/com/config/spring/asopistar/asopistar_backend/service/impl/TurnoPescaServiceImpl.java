@@ -103,6 +103,12 @@ public class TurnoPescaServiceImpl implements TurnoPescaService {
         var productor = productorRepository.findById(dto.getIdProductor())
             .orElseThrow(() -> new ResourceNotFoundException("Productor no encontrado"));
 
+        // Regla 4: la siembra debe pertenecer al productor del turno
+        if (!siembra.getEstanque().getProductor().getIdProductor()
+                .equals(productor.getIdProductor()))
+            throw new BusinessException(
+                "La siembra seleccionada no pertenece a ese productor");
+
         // ── FIX: motivo_emergencia es NOT NULL en BD ──────────────────────────
         // Si el tipo es NORMAL o el motivo viene null/vacío, guardar cadena vacía
         // para respetar la restricción NOT NULL de la columna.

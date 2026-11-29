@@ -19,8 +19,9 @@ public class SiembraRequestDTO {
     @DecimalMin(value = "0.01")
     private BigDecimal promedioInicial;
  
-    @NotBlank(message = "El estado es obligatorio")
-    private String estado;   // EN_CURSO, COSECHADO, PERDIDO
+    // Opcional: al crear se ignora (toda siembra nace EN_CURSO).
+    // En PUT /siembras/{id} sirve para cambiarlo: EN_CURSO, COSECHADO, PERDIDO.
+    private String estado;
  
     @Size(max = 100)
     private String observaciones;

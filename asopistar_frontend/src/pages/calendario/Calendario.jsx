@@ -38,7 +38,7 @@ const FILTROS = [
 const FORM_INICIAL = {
   fechaProgramada: '', horaProgramada: '',
   tipoPrioridad: 'NORMAL', motivoEmergencia: '',
-  estado: 'PENDIENTE', idSiembra: '', idProductor: '',
+  idSiembra: '', idProductor: '',
 }
 
 const hoy = () => new Date().toISOString().split('T')[0]

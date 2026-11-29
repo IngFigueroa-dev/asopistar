@@ -101,7 +101,8 @@ public class SiembraServiceImpl implements SiembraService {
         Siembra s = siembraRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException(
                 "Siembra no encontrada con id: " + id));
-        s.setEstado(dto.getEstado());
+        if (dto.getEstado() != null && !dto.getEstado().isBlank())
+            s.setEstado(dto.getEstado());
         s.setObservaciones(dto.getObservaciones());
         return toResponseDTO(siembraRepository.save(s));
     }
