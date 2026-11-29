@@ -25,6 +25,7 @@ public class SolicitudAccesoServiceImpl implements SolicitudAccesoService {
     private final RolRepository              rolRepository;
     private final AuditoriaUsuarioRepository auditoriaRepository;
     private final EmailService               emailService;  // ← nombre real del bean
+    private final PerfilProductorHelper      perfilProductorHelper;
 
     // ── Listar por estado ────────────────────────────────────────────────────
 
@@ -121,6 +122,9 @@ public class SolicitudAccesoServiceImpl implements SolicitudAccesoService {
         usuario.setFechaExpiracionToken(null);
         usuario.setErrorEnvioCorreo(null);
         usuarioRepository.save(usuario);
+
+        // Igual que en la aprobación normal: un PRODUCTOR necesita su perfil
+        perfilProductorHelper.asegurarPerfilSiEsProductor(usuario);
 
         registrarAuditoria(usuario, "APROBACION_MANUAL", admin,
             observaciones != null ? observaciones

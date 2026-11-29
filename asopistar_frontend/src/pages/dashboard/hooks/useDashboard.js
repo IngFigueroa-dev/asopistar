@@ -1,6 +1,6 @@
 // src/pages/dashboard/hooks/useDashboard.js
 // prueba para frontend
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import api from '../../../services/api'
 
 const ENDPOINTS = {
@@ -10,6 +10,18 @@ const ENDPOINTS = {
   finanzas:   '/dashboard/finanzas',
   alertas:    '/dashboard/alertas',
   insumos:    '/dashboard/insumos',
+}
+
+const ENDPOINTS_POR_ROL = {
+  ROLE_ADMINISTRADOR_GENERAL: ['produccion', 'planta', 'comercial', 'finanzas', 'alertas', 'insumos'],
+  ROLE_GERENTE_PLANTA:        ['produccion', 'planta', 'alertas'],
+  ROLE_GERENTE_COMERCIAL:     ['comercial', 'alertas'],
+  ROLE_CONTADORA:             ['finanzas', 'alertas'],
+  ROLE_BIOLOGO:               ['produccion', 'alertas'],
+  ROLE_SECRETARIA:            ['produccion', 'comercial', 'alertas'],
+  ROLE_VENDEDOR_INSUMOS:      ['insumos', 'alertas'],
+  ROLE_PRODUCTOR:             [],
+  ROLE_PERSONAL_CUARTO_FRIO:  ['planta', 'alertas'],
 }
 
 const widgetInicial = () => ({ data: null, loading: true, error: null })
@@ -24,26 +36,15 @@ export function useDashboard() {
   const [alertas,    setAlertas]    = useState(widgetInicial())
   const [insumos,    setInsumos]    = useState(widgetInicial())
 
-  const setters = {
+  const setters = useMemo(() => ({
     produccion: setProduccion,
     planta:     setPlanta,
     comercial:  setComercial,
     finanzas:   setFinanzas,
     alertas:    setAlertas,
     insumos:    setInsumos,
-  }
+  }), [])
 
-  const ENDPOINTS_POR_ROL = {
-    ROLE_ADMINISTRADOR_GENERAL: ['produccion', 'planta', 'comercial', 'finanzas', 'alertas', 'insumos'],
-    ROLE_GERENTE_PLANTA:        ['produccion', 'planta', 'alertas'],
-    ROLE_GERENTE_COMERCIAL:     ['comercial', 'alertas'],
-    ROLE_CONTADORA:             ['finanzas', 'alertas'],
-    ROLE_BIOLOGO:               ['produccion', 'alertas'],
-    ROLE_SECRETARIA:            ['produccion', 'comercial', 'alertas'],
-    ROLE_VENDEDOR_INSUMOS:      ['insumos', 'alertas'],
-    ROLE_PRODUCTOR:             [],
-    ROLE_PERSONAL_CUARTO_FRIO:  ['planta', 'alertas'],
-  }
 
   const cargarWidget = useCallback(async (nombre) => {
     const setter = setters[nombre]
@@ -59,7 +60,7 @@ export function useDashboard() {
         error:   esAccesoDenegado ? null : (err.response?.data?.message || 'Error al cargar'),
       })
     }
-  }, [])
+  }, [setters])
 
   const recargar = useCallback(() => {
     const permitidos = ENDPOINTS_POR_ROL[rol] || []
@@ -69,7 +70,7 @@ export function useDashboard() {
         setters[nombre]({ data: null, loading: false, error: null })
       }
     })
-  }, [rol, cargarWidget])
+  }, [rol, cargarWidget, setters])
 
   useEffect(() => { recargar() }, [recargar])
 

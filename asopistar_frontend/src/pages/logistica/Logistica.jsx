@@ -2,10 +2,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import {
   Truck, Package, MapPin, CheckCircle, Clock, ChevronRight,
-  Plus, X, Search, Snowflake, ArrowRight, Eye,
-  User, Phone, Building2, Calendar, AlertTriangle,
-  Hash, Store, Ban, Navigation,
-} from 'lucide-react'
+  Plus, X, Search, Snowflake, ArrowRight, User, Phone, Building2, AlertTriangle,
+  Hash, Ban, } from 'lucide-react'
 import api from '../../services/api'
 
 // ── Constantes ─────────────────────────────────────────────────
@@ -900,8 +898,6 @@ export default function Logistica() {
   const [avanzando,        setAvanzando]        = useState(null)
   const [toastMsg,         setToastMsg]         = useState('')
 
-  useEffect(() => { cargarTodo() }, [])
-
   const cargarTodo = async () => {
     try {
       setLoading(true)
@@ -915,6 +911,9 @@ export default function Logistica() {
       console.error('Error cargando logística:', err)
     } finally { setLoading(false) }
   }
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
+  useEffect(() => { cargarTodo() }, [])
 
   const mostrarToast = (msg) => {
     setToastMsg(msg)
@@ -1264,7 +1263,6 @@ export default function Logistica() {
 
             <div>
               {enviosFiltrados.map((envio, idx) => {
-                const cfg = ESTADO_CONFIG[envio.estado] || ESTADO_CONFIG.PREPARADO
                 return (
                   <div
                     key={envio.idEnvio}

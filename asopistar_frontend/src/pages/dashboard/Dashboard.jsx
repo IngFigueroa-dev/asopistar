@@ -13,8 +13,7 @@ import {
 import {
   RefreshCw, Fish, Calendar, CheckCircle2, Clock, Waves,
   Zap, ArrowUpRight, ArrowDownRight, Package, Snowflake,
-  Send, DollarSign, AlertTriangle, Users, Layers,
-  TrendingUp, Activity, Truck, FlaskConical,
+  Send, DollarSign, AlertTriangle, Users, TrendingUp, Truck, FlaskConical,
   BarChart3, AlertCircle,
 } from 'lucide-react'
 import { useDashboard } from './hooks/useDashboard'
@@ -26,7 +25,6 @@ import PlantaWidget     from './widgets/PlantaWidget'
 import ComercialWidget  from './widgets/ComercialWidget'
 import FinanzasWidget   from './widgets/FinanzasWidget'
 import InsumosWidget    from './widgets/InsumosWidget'
-import AlertasWidget    from './widgets/AlertasWidget'
 
 // ─── Secciones por rol ───────────────────────────────────────────────────────
 const SECCIONES_POR_ROL = {
@@ -390,7 +388,7 @@ function PanelAlertas({ data, loading, error, onRetry }) {
 }
 
 // ─── Insights inteligentes ────────────────────────────────────────────────────
-function Insights({ secciones, produccion, planta, comercial, finanzas, insumos, alertas }) {
+function Insights({ produccion, planta, comercial, finanzas, insumos, alertas }) {
   const insights = []
   const pd=produccion?.data, pl=planta?.data, cd=comercial?.data
   const fd=finanzas?.data,   id=insumos?.data
@@ -703,6 +701,7 @@ function DashboardProductor({ nombre }) {
   const [loading,setLoading]=useState(true)
   const idProductor=parseInt(localStorage.getItem('idProductor'))
   useEffect(()=>{
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
     if (!idProductor){setLoading(false);return}
     ;(async()=>{
       try {
@@ -782,8 +781,6 @@ function Dashboard() {
   const salud = calcSalud({produccion,planta,alertas})
 
   if (rol==='ROLE_PRODUCTOR') return <DashboardProductor nombre={nombre}/>
-
-  const estado = {produccion,planta,comercial,finanzas,alertas,insumos}
 
   // KPIs de resumen rápido
   const kpis=[]

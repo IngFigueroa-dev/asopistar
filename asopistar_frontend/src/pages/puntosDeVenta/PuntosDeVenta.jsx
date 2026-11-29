@@ -2,10 +2,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import {
   Store, Plus, Search, X, MapPin, Phone, Mail,
-  User, Edit3, ToggleLeft, ToggleRight, Eye,
-  ChevronRight, Building2, Star, Clock, CheckCircle,
-  AlertTriangle, Filter, BarChart2, Calendar, RefreshCw,
-  ShieldAlert
+  User, Edit3, ToggleLeft, Eye,
+  Building2, Star, CheckCircle,
+  AlertTriangle, Calendar, RefreshCw
 } from 'lucide-react'
 import api from '../../services/api'
 
@@ -553,8 +552,6 @@ export default function PuntosDeVenta() {
   const [detalle,      setDetalle]      = useState(null)
   const [toastMsg,     setToastMsg]     = useState('')
 
-  useEffect(() => { cargar() }, [])
-
   const cargar = async () => {
     try {
       setLoading(true)
@@ -566,6 +563,9 @@ export default function PuntosDeVenta() {
       setLoading(false)
     }
   }
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
+  useEffect(() => { cargar() }, [])
 
   const mostrarToast = (msg) => {
     setToastMsg(msg)

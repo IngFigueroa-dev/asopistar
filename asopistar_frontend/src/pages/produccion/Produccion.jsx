@@ -735,6 +735,7 @@ function ProduccionGeneral() {
 
   useEffect(() => {
     Promise.all([
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
       cargarSiembras(), cargarEspecies(), cargarEstanques(),
       cargarEstanquesOcupados(), cargarTurnosActivos(),
     ])
@@ -1465,6 +1466,7 @@ function ProduccionBiologo() {
     finally { setLoading(false) }
   }, [])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
   useEffect(() => { cargarDatos() }, [cargarDatos])
 
   const recargarSeguimientos = async (idSiembra) => {

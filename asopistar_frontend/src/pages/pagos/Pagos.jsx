@@ -136,6 +136,7 @@ const ModalRegistrarPago = ({ onClose, onSuccess }) => {
   // Cargar recepciones cuando cambia el productor seleccionado
   useEffect(() => {
     if (!form.idProductor) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- al cambiar de productor se limpian y recargan sus recepciones desde la API
       setRecepciones([]);
       setForm((f) => ({ ...f, idRecepcion: "", kilosPagados: "" }));
       setErrorRec("");
@@ -175,19 +176,17 @@ const ModalRegistrarPago = ({ onClose, onSuccess }) => {
     fetchRecepciones();
   }, [form.idProductor]);
 
-  // Al seleccionar recepción, prellenar kilos con los de esa recepción
-  useEffect(() => {
-    if (!form.idRecepcion) return;
-    const rec = recepciones.find(
-      (r) => String(r.idRecepcion) === String(form.idRecepcion)
-    );
-    if (rec?.kilosRecibidos) {
-      setForm((f) => ({ ...f, kilosPagados: String(rec.kilosRecibidos) }));
-    }
-  }, [form.idRecepcion, recepciones]);
-
   const handleChange = (e) => {
     const { name, value } = e.target;
+    // Al seleccionar recepción, prellenar kilos con los de esa recepción
+    // (antes se hacía en un useEffect; aquí se evita un render extra)
+    if (name === "idRecepcion" && value) {
+      const rec = recepciones.find((r) => String(r.idRecepcion) === String(value));
+      if (rec?.kilosRecibidos) {
+        setForm((f) => ({ ...f, idRecepcion: value, kilosPagados: String(rec.kilosRecibidos) }));
+        return;
+      }
+    }
     setForm((f) => ({ ...f, [name]: value }));
   };
 
@@ -605,6 +604,7 @@ export default function Pagos() {
   }, [filtroEstado, filtroProductor]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
     fetchData();
   }, [fetchData]);
 

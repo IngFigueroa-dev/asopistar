@@ -27,13 +27,6 @@ const TIPO_LABEL = {
   DISTRIBUIDOR: 'Distribuidor', PUNTO_DE_VENTA: 'Punto de Venta',
   EMPRESA: 'Empresa', COMERCIALIZADORA: 'Comercializadora', OTRO: 'Otro'
 }
-const TIPO_COLOR = {
-  DISTRIBUIDOR:     'bg-blue-100 text-blue-700',
-  PUNTO_DE_VENTA:   'bg-purple-100 text-purple-700',
-  EMPRESA:          'bg-indigo-100 text-indigo-700',
-  COMERCIALIZADORA: 'bg-cyan-100 text-cyan-700',
-  OTRO:             'bg-gray-100 text-gray-600'
-}
 const TIPO_STYLE = {
   DISTRIBUIDOR:     { background: '#DBEAFE', color: '#1E40AF' },
   PUNTO_DE_VENTA:   { background: '#F3E8FF', color: '#6B21A8' },
@@ -41,22 +34,11 @@ const TIPO_STYLE = {
   COMERCIALIZADORA: { background: '#CFFAFE', color: '#164E63' },
   OTRO:             { background: '#F1F5F9', color: '#475569' },
 }
-const CLASI_COLOR = {
-  PREFERENCIAL: 'bg-amber-100 text-amber-700',
-  ACTIVO:       'bg-emerald-100 text-emerald-700',
-  INACTIVO:     'bg-gray-100 text-gray-500',
-  BLOQUEADO:    'bg-red-100 text-red-600'
-}
 const CLASI_STYLE = {
   PREFERENCIAL: { background: '#FEF3C7', color: '#92400E' },
   ACTIVO:       { background: '#D1FAE5', color: '#065F46' },
   INACTIVO:     { background: '#F1F5F9', color: '#64748B' },
   BLOQUEADO:    { background: '#FEE2E2', color: '#991B1B' },
-}
-const ESTADO_COLOR = {
-  ACTIVO:   'bg-emerald-100 text-emerald-700',
-  INACTIVO: 'bg-gray-100 text-gray-500',
-  BLOQUEADO:'bg-red-100 text-red-600'
 }
 const ESTADO_STYLE = {
   ACTIVO:   { background: '#D1FAE5', color: '#065F46' },
@@ -162,6 +144,7 @@ export default function Clientes() {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
     cargarClientes()
     cargarStats()
   }, [cargarClientes, cargarStats])
@@ -473,8 +456,8 @@ export default function Clientes() {
       {/* Panel de filtros */}
       {filtrosAbiertos && (
         <div style={{
-          background: '#FAFBFC', borderTop: '1px solid #F1F5F9',
-          border: '1px solid #F1F5F9', borderTop: 'none',
+          background: '#FAFBFC',
+          border: '1px solid #F1F5F9',
           borderRadius: '0 0 14px 14px', padding: '16px 18px', marginBottom: 24
         }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>

@@ -151,10 +151,6 @@ function Recepciones() {
   const onFocus  = e => { e.target.style.borderColor = T.teal; e.target.style.boxShadow = '0 0 0 3px rgba(20,184,166,0.12)' }
   const onBlur   = e => { e.target.style.borderColor = '#E2E8F0'; e.target.style.boxShadow = 'none' }
 
-  useEffect(() => {
-    Promise.all([cargarRecepciones(), cargarTurnos(), cargarCapacidad()])
-  }, [])
-
   /* ── DATA LOADERS (SIN MODIFICAR LÓGICA) ── */
   const cargarRecepciones = async () => {
     try {
@@ -177,6 +173,11 @@ function Recepciones() {
       setTurnos(res.data.filter(t => t.estado === 'PENDIENTE' || t.estado === 'CONFIRMADO'))
     } catch (err) { console.error(err) }
   }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
+    Promise.all([cargarRecepciones(), cargarTurnos(), cargarCapacidad()])
+  }, [])
 
   /* ── HANDLERS (SIN MODIFICAR LÓGICA) ── */
   const handleTurnoChange = async (idTurno) => {
@@ -264,9 +265,9 @@ function Recepciones() {
         overflow:     'hidden',
       }}>
         {/* Burbujas decorativas */}
-        <div aria-hidden style={{ position:'absolute', top:-30, right:60,  width:120, height:120, borderRadius:'50%', background:'rgba(20,184,166,0.07)' }} />
-        <div aria-hidden style={{ position:'absolute', top:20,  right:-20, width:80,  height:80,  borderRadius:'50%', background:'rgba(6,182,212,0.06)'  }} />
-        <div aria-hidden style={{ position:'absolute', bottom:-20, right:140, width:60, height:60, borderRadius:'50%', background:'rgba(20,184,166,0.05)' }} />
+        <div aria-hidden style={{ position:'absolute', top:-30, right:60,  width:120, height:120, borderRadius:'50%', background:'rgba(20,184,166,0.07)', pointerEvents:'none' }} />
+        <div aria-hidden style={{ position:'absolute', top:20,  right:-20, width:80,  height:80,  borderRadius:'50%', background:'rgba(6,182,212,0.06)', pointerEvents:'none' }} />
+        <div aria-hidden style={{ position:'absolute', bottom:-20, right:140, width:60, height:60, borderRadius:'50%', background:'rgba(20,184,166,0.05)', pointerEvents:'none' }} />
 
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:16, flexWrap:'wrap' }}>
           {/* Izquierda */}
@@ -517,7 +518,7 @@ function Recepciones() {
                   <option value="">Seleccionar turno pendiente...</option>
                   {turnos.map(t => (
                     <option key={t.idTurno} value={t.idTurno}>
-                      {t.nombreProductor} — {t.fechaProgramada}
+                      {t.codigoEstanque ? `${t.codigoEstanque} · ` : ''}{t.nombreProductor} — {t.fechaProgramada} ({t.estado === 'CONFIRMADO' ? 'confirmado' : 'pendiente'})
                     </option>
                   ))}
                 </select>

@@ -2,7 +2,7 @@
 // Rediseño visual v2 — lógica original intacta
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Mail, Clock, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react'
+import { ArrowLeft, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react'
 import api from '../../services/api'
 
 const LOGO_SRC = '/src/assets/Logo_asopistar_jpeg.jpeg'

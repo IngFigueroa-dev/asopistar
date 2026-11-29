@@ -156,7 +156,8 @@ public class DashboardController {
           'ROLE_CONTADORA',
           'ROLE_BIOLOGO',
           'ROLE_SECRETARIA',
-          'ROLE_VENDEDOR_INSUMOS'
+          'ROLE_VENDEDOR_INSUMOS',
+          'ROLE_PERSONAL_CUARTO_FRIO'
         )
         """)
     public ResponseEntity<List<AlertaDTO>> alertas() {

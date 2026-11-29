@@ -4,6 +4,7 @@ import com.config.spring.asopistar.asopistar_backend.dto.request.ProductorReques
 import com.config.spring.asopistar.asopistar_backend.dto.response.ProductorResponseDTO;
 import com.config.spring.asopistar.asopistar_backend.dto.response.EstanqueResponseDTO;
 import com.config.spring.asopistar.asopistar_backend.service.ProductorService;
+import com.config.spring.asopistar.asopistar_backend.security.AccesoProductor;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,23 +18,27 @@ import java.util.List;
 public class ProductorController {
  
     private final ProductorService productorService;
+    private final AccesoProductor accesoProductor;
  
     // GET /productores
     @GetMapping
     public ResponseEntity<List<ProductorResponseDTO>> listarTodos() {
-        return ResponseEntity.ok(productorService.listarTodos());
+        return ResponseEntity.ok(accesoProductor.soloPropios(
+            productorService.listarTodos(), ProductorResponseDTO::getIdProductor));
     }
  
     // GET /productores/activos
     @GetMapping("/activos")
     public ResponseEntity<List<ProductorResponseDTO>> listarActivos() {
-        return ResponseEntity.ok(productorService.listarActivos());
+        return ResponseEntity.ok(accesoProductor.soloPropios(
+            productorService.listarActivos(), ProductorResponseDTO::getIdProductor));
     }
  
     // GET /productores/{id}
     @GetMapping("/{id}")
     public ResponseEntity<ProductorResponseDTO> buscarPorId(
             @PathVariable Integer id) {
+        accesoProductor.exigirPropio(id);
         return ResponseEntity.ok(productorService.buscarPorId(id));
     }
  
@@ -41,6 +46,7 @@ public class ProductorController {
     @GetMapping("/{id}/estanques")
     public ResponseEntity<List<EstanqueResponseDTO>> obtenerEstanques(
             @PathVariable Integer id) {
+        accesoProductor.exigirPropio(id);
         return ResponseEntity.ok(productorService.obtenerEstanques(id));
     }
  

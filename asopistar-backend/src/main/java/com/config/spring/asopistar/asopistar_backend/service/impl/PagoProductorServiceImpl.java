@@ -82,6 +82,15 @@ public class PagoProductorServiceImpl implements PagoProductorService {
                 " no pertenece al productor #" + request.getIdProductor() + ".");
         }
 
+        // 4b. No se pueden pagar más kilos de los que se recibieron en planta
+        if (recepcion.getKilosRecibidos() != null
+                && request.getKilosPagados().compareTo(recepcion.getKilosRecibidos()) > 0) {
+            throw new BusinessException(
+                "Los kilos pagados (" + request.getKilosPagados().stripTrailingZeros().toPlainString() +
+                " kg) superan los kilos recibidos en la recepción #" + request.getIdRecepcion() +
+                " (" + recepcion.getKilosRecibidos().stripTrailingZeros().toPlainString() + " kg).");
+        }
+
         // 5. Calcular monto: kilosPagados × precioKg
         BigDecimal monto = request.getKilosPagados()
                 .multiply(request.getPrecioKg())

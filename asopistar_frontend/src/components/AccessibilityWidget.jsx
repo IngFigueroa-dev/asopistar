@@ -47,7 +47,6 @@ export default function AccessibilityWidget() {
   const panelRef = useRef(null)
 
   const {
-    estado,
     contraste, texto, cursor,
     ciclarContraste, ciclarTexto, ciclarCursor,
     resetear, hayAlgoActivo, mascaraActiva,

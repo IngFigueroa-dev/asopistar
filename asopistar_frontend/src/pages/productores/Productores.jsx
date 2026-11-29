@@ -107,7 +107,7 @@ function Chip({ label, active, count, onClick }) {
       onClick={onClick}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 6,
-        padding: '6px 14px', borderRadius: 999, border: 'none',
+        padding: '6px 14px', borderRadius: 999,
         cursor: 'pointer', fontSize: 13, fontWeight: active ? 700 : 500,
         background: active ? C.teal : '#fff',
         color: active ? '#fff' : '#64748B',
@@ -244,9 +244,9 @@ function EstadoVacio({ busqueda, onAgregar }) {
       <p style={{ fontSize: 13, color: '#94A3B8', margin: '0 0 20px', maxWidth: 280 }}>
         {busqueda
           ? `No encontramos productores que coincidan con "${busqueda}"`
-          : 'Agrega el primer productor piscícola de ASOPISTAR'}
+          : 'Los productores aparecen aquí cuando el administrador aprueba su registro'}
       </p>
-      {!busqueda && (
+      {!busqueda && onAgregar && (
         <button
           onClick={onAgregar}
           style={{
@@ -604,21 +604,22 @@ function Productores() {
     idUsuario: 1
   })
 
-  useEffect(() => {
-    cargarProductores()
-  }, [])
-
   const cargarProductores = async () => {
     try {
       setLoading(true)
       const res = await api.get('/productores')
       setProductores(res.data)
-    } catch (err) {
+    } catch {
       setError('Error al cargar productores')
     } finally {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
+    cargarProductores()
+  }, [])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -636,7 +637,7 @@ function Productores() {
         idUsuario: 1
       })
       cargarProductores()
-    } catch (err) {
+    } catch {
       setError('Error al crear productor')
     }
   }
@@ -658,10 +659,6 @@ function Productores() {
   const activos   = productores.filter(p => p.activo).length
   const inactivos = productores.filter(p => !p.activo).length
 
-  const abrirModal = () => {
-    setError('')
-    setMostrarModal(true)
-  }
   const cerrarModal = () => {
     setMostrarModal(false)
     setError('')
@@ -702,23 +699,13 @@ function Productores() {
             </div>
           </div>
 
-          {/* Botón agregar */}
-          <button
-            onClick={abrirModal}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              background: `linear-gradient(135deg, ${C.teal}, ${C.cyan})`,
-              color: '#fff', border: 'none', borderRadius: 11,
-              padding: '10px 18px', fontSize: 13, fontWeight: 700,
-              cursor: 'pointer', boxShadow: '0 4px 14px rgba(20,184,166,0.3)',
-              transition: 'all 0.15s', flexShrink: 0,
-            }}
-            onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 8px 24px rgba(20,184,166,0.4)'; e.currentTarget.style.transform = 'translateY(-1px)' }}
-            onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 4px 14px rgba(20,184,166,0.3)'; e.currentTarget.style.transform = 'none' }}
-          >
-            <UserPlus size={16} />
-            Nuevo Productor
-          </button>
+          {/* Los productores nuevos entran por Registro + aprobación en Solicitudes,
+              que crea su cuenta y su perfil. El formulario manual que había aquí
+              los amarraba a la cuenta del usuario con id 1 y nunca podían entrar. */}
+          <p style={{ fontSize: 12, color: '#64748B', margin: 0, maxWidth: 320, lineHeight: 1.4 }}>
+            Para agregar un productor, pídale que se registre en la página de inicio.
+            El administrador aprueba la solicitud en <strong>Solicitudes</strong> con el rol Productor.
+          </p>
         </div>
       </div>
 
@@ -797,7 +784,7 @@ function Productores() {
         </div>
       ) : productoresFiltrados.length === 0 ? (
         <div style={{ background: '#fff', borderRadius: 14, border: '1px solid #F1F5F9' }}>
-          <EstadoVacio busqueda={busqueda} onAgregar={abrirModal} />
+          <EstadoVacio busqueda={busqueda} />
         </div>
       ) : (
         <>

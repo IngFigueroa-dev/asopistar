@@ -149,11 +149,8 @@ function Almacenamiento() {
   const [error,     setError]     = useState('')
   const [guardando, setGuardando] = useState(false)
 
-  const onFocus = e => { e.target.style.borderColor = T.teal;  e.target.style.boxShadow = '0 0 0 3px rgba(20,184,166,0.12)' }
   const onBlur  = e => { e.target.style.borderColor = '#E2E8F0'; e.target.style.boxShadow = 'none' }
   const onFocusBlue = e => { e.target.style.borderColor = T.blue;  e.target.style.boxShadow = '0 0 0 3px rgba(59,130,246,0.12)' }
-
-  useEffect(() => { cargarTodo() }, [])
 
   /* ── DATA LOADERS (SIN MODIFICAR LÓGICA) ── */
   const cargarTodo = async () => {
@@ -161,8 +158,8 @@ function Almacenamiento() {
       setLoading(true)
       const [lotesRes, clientesRes, puntosRes, capRes] = await Promise.all([
         api.get('/lotes-cuarto-frio'),
-        api.get('/clientes').catch(() => ({ data: [] })),
-        api.get('/puntos-venta').catch(() => ({ data: [] })),
+        api.get('/clientes/activos').catch(() => ({ data: [] })),
+        api.get('/puntos-venta/activos').catch(() => ({ data: [] })),
         api.get('/capacidad-cuarto-frio').catch(() => ({ data: null })),
       ])
       setLotes(lotesRes.data)
@@ -172,6 +169,9 @@ function Almacenamiento() {
     } catch (err) { console.error(err) }
     finally { setLoading(false) }
   }
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
+  useEffect(() => { cargarTodo() }, [])
 
   /* ── MÉTRICAS (SIN MODIFICAR LÓGICA) ── */
   const almacenados     = lotes.filter(l => l.estadoDecision === 'ALMACENADO')
@@ -229,7 +229,7 @@ function Almacenamiento() {
       setLoteModal(null)
       cargarTodo()
     } catch (err) {
-      setError('Error al procesar la decisión. Intenta de nuevo.')
+      setError(err.response?.data?.mensaje || err.response?.data?.message || 'Error al procesar la decisión. Intenta de nuevo.')
       console.error(err)
     } finally { setGuardando(false) }
   }
@@ -461,7 +461,6 @@ function Almacenamiento() {
               key={l.idLote}
               lote={l}
               index={i}
-              kilosLibres={kilosLibres}
               onDecidir={abrirDecision}
             />
           ))}
@@ -675,7 +674,7 @@ function Almacenamiento() {
                         <option value="">Seleccionar cliente...</option>
                         {clientes.map(c => (
                           <option key={c.idCliente} value={c.idCliente}>
-                            {c.nombre1} {c.apellido1} — {c.ciudad}
+                            {c.razonSocial || `${c.nombre1 || ''} ${c.apellido1 || ''}`.trim()} — {c.ciudad}
                           </option>
                         ))}
                       </select>
@@ -696,7 +695,7 @@ function Almacenamiento() {
                         <option value="">Seleccionar punto de venta...</option>
                         {puntos.map(p => (
                           <option key={p.idPunto} value={p.idPunto}>
-                            {p.nombre} — {p.ciudadd}
+                            {p.nombre} — {p.ciudad}
                           </option>
                         ))}
                       </select>
@@ -807,7 +806,7 @@ function Almacenamiento() {
 /* ══════════════════════════════════════════════════════════════════
    CARD DE LOTE
 ══════════════════════════════════════════════════════════════════ */
-function LoteCard({ lote, index, kilosLibres, onDecidir }) {
+function LoteCard({ lote, index, onDecidir }) {
   const [hovered, setHovered] = useState(false)
   const cfg = estadoConfig(lote.estadoDecision)
   const esPendiente  = lote.estadoDecision === 'PENDIENTE_DECISION'

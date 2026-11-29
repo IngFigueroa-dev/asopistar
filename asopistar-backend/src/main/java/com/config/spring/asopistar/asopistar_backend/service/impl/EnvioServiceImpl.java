@@ -201,6 +201,21 @@ public class EnvioServiceImpl implements EnvioService {
             envio.setFechaEntregaReal(LocalDateTime.now());
         }
 
+        // Al cancelar, el pescado no salió: los lotes vuelven al cuarto frío
+        // (ALMACENADO) para poder despacharlos en otro envío. El detalle del
+        // envío se conserva como historial.
+        if ("CANCELADO".equalsIgnoreCase(nuevoEstado)) {
+            for (DetalleEnvioLote detalle : detalleRepository.findByEnvioIdEnvio(envio.getIdEnvio())) {
+                LoteCuartoFrio lote = detalle.getLote();
+                if (lote != null && "DESPACHADO".equals(lote.getEstadoDecision())) {
+                    lote.setEstado(true);
+                    lote.setEstadoDecision("ALMACENADO");
+                    lote.setEnvio(null);
+                    loteRepository.save(lote);
+                }
+            }
+        }
+
         log.info("Envío {} cambió estado: {} → {}", envio.getCodigoGuia(), estadoActual, nuevoEstado);
         return mapToDTO(envioRepository.save(envio));
     }

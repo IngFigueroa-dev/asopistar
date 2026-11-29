@@ -11,6 +11,8 @@ import com.config.spring.asopistar.asopistar_backend.service.SeguimientoSiembraS
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.stream.Collectors;
  
@@ -41,6 +43,19 @@ public class SeguimientoSiembraServiceImpl implements SeguimientoSiembraService 
         if (!siembra.getEstado().equals("EN_CURSO"))
             throw new BusinessException(
                 "Solo se pueden registrar seguimientos a siembras EN_CURSO");
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Bogota"));
+        if (dto.getFechaVisita() != null && dto.getFechaVisita().isAfter(hoy))
+            throw new BusinessException(
+                "La fecha de la visita no puede ser posterior a hoy.");
+        if (dto.getFechaVisita() != null && siembra.getFechaSiembra() != null
+                && dto.getFechaVisita().isBefore(siembra.getFechaSiembra()))
+            throw new BusinessException(
+                "La fecha de la visita no puede ser anterior a la siembra (" + siembra.getFechaSiembra() + ").");
+        if (dto.getCantidadEstimada() != null && siembra.getCantidadAlevinos() != null
+                && dto.getCantidadEstimada() > siembra.getCantidadAlevinos())
+            throw new BusinessException(
+                "La cantidad estimada (" + dto.getCantidadEstimada() + ") no puede superar los alevinos sembrados ("
+                + siembra.getCantidadAlevinos() + ").");
         SeguimientoSiembra seg = SeguimientoSiembra.builder()
             .fechaVisita(dto.getFechaVisita())
             .pesoPromedio(dto.getPesoPromedio())

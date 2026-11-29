@@ -33,7 +33,7 @@ function useReveal(threshold = 0.12) {
     );
     if (ref.current) observer.observe(ref.current);
     return () => observer.disconnect();
-  }, []);
+  }, [threshold]);
   return { ref, visible };
 }
 
@@ -44,7 +44,6 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const isMobile = () => window.innerWidth <= 768;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 60);
@@ -82,12 +81,12 @@ export default function LandingPage() {
   const c2 = useCountUp(320, impactStarted);
   const c3 = useCountUp(1200, impactStarted);
   const c4 = useCountUp(180, impactStarted);
-  const r1 = useReveal();
-  const r2 = useReveal();
-  const r3 = useReveal();
-  const r4 = useReveal();
-  const r5 = useReveal();
-  const r6 = useReveal();
+  const { ref: r1Ref, visible: r1Visible } = useReveal();
+  const { ref: r2Ref, visible: r2Visible } = useReveal();
+  const { ref: r3Ref, visible: r3Visible } = useReveal();
+  const { ref: r4Ref, visible: r4Visible } = useReveal();
+  const { ref: r5Ref, visible: r5Visible } = useReveal();
+  const { ref: r6Ref, visible: r6Visible } = useReveal();
 
   const pipeline = [
     { icon: "🐟", label: "Siembra", desc: "Registro de alevinos en estanques activos" },
@@ -475,13 +474,13 @@ export default function LandingPage() {
       ════════════════════════════════ */}
       <section id="nosotros" className="section-pad" style={{ padding:"90px 5%" }}>
         <div style={{ maxWidth:1280, margin:"0 auto" }}>
-          <div ref={r1.ref} className={`reveal${r1.visible?" visible":""}`} style={{ textAlign:"center", marginBottom:56 }}>
+          <div ref={r1Ref} className={`reveal${r1Visible?" visible":""}`} style={{ textAlign:"center", marginBottom:56 }}>
             <span style={{ fontSize:12, color:"#14B8A6", fontWeight:700, textTransform:"uppercase", letterSpacing:".1em" }}>Nuestro impacto</span>
             <h2 style={{ fontSize:"clamp(26px,4vw,46px)", fontWeight:800, marginTop:12, letterSpacing:"-0.02em", lineHeight:1.1 }}>
               Cifras que representan familias reales
             </h2>
           </div>
-          <div ref={impactRef} className={`impact-grid reveal${r1.visible?" visible":""}`}>
+          <div ref={impactRef} className={`impact-grid reveal${r1Visible?" visible":""}`}>
             {[
               { v:c1, s:"+", label:"Productores asociados", icon:"👨‍🌾", col:"#14B8A6" },
               { v:c2, s:" ton", label:"Toneladas procesadas", icon:"🐟", col:"#06B6D4" },
@@ -506,7 +505,7 @@ export default function LandingPage() {
       ════════════════════════════════ */}
       <section id="servicios" className="section-pad" style={{ padding:"90px 5%", background:"rgba(255,255,255,.015)" }}>
         <div style={{ maxWidth:1280, margin:"0 auto" }}>
-          <div ref={r2.ref} className={`reveal${r2.visible?" visible":""}`} style={{ textAlign:"center", marginBottom:60 }}>
+          <div ref={r2Ref} className={`reveal${r2Visible?" visible":""}`} style={{ textAlign:"center", marginBottom:60 }}>
             <span style={{ fontSize:12, color:"#14B8A6", fontWeight:700, textTransform:"uppercase", letterSpacing:".1em" }}>Flujo operativo</span>
             <h2 style={{ fontSize:"clamp(26px,4vw,46px)", fontWeight:800, marginTop:12, letterSpacing:"-0.02em", lineHeight:1.1 }}>
               Del estanque al <span style={{ color:"#14B8A6" }}>mercado</span>, sin perder nada
@@ -515,7 +514,7 @@ export default function LandingPage() {
               Cada paso está conectado. El sistema valida y avanza automáticamente.
             </p>
           </div>
-          <div ref={r2.ref} className={`pipe-grid reveal${r2.visible?" visible":""}`}>
+          <div ref={r2Ref} className={`pipe-grid reveal${r2Visible?" visible":""}`}>
             {pipeline.map(({ icon,label,desc }, i) => (
               <div key={label} className="pipe-step card-h" style={{
                 background:"rgba(255,255,255,.025)", border:"1px solid rgba(255,255,255,.08)",
@@ -546,7 +545,7 @@ export default function LandingPage() {
       ════════════════════════════════ */}
       <section id="productores" className="section-pad" style={{ padding:"90px 5%" }}>
         <div style={{ maxWidth:1280, margin:"0 auto" }}>
-          <div ref={r3.ref} className={`benefits-outer reveal${r3.visible?" visible":""}`}>
+          <div ref={r3Ref} className={`benefits-outer reveal${r3Visible?" visible":""}`}>
             {/* Texto izquierda */}
             <div>
               <span style={{ fontSize:12, color:"#14B8A6", fontWeight:700, textTransform:"uppercase", letterSpacing:".1em" }}>Para productores</span>
@@ -588,13 +587,13 @@ export default function LandingPage() {
       ════════════════════════════════ */}
       <section className="section-pad" style={{ padding:"90px 5%", background:"rgba(255,255,255,.015)" }}>
         <div style={{ maxWidth:1280, margin:"0 auto" }}>
-          <div ref={r4.ref} className={`reveal${r4.visible?" visible":""}`} style={{ textAlign:"center", marginBottom:56 }}>
+          <div ref={r4Ref} className={`reveal${r4Visible?" visible":""}`} style={{ textAlign:"center", marginBottom:56 }}>
             <span style={{ fontSize:12, color:"#14B8A6", fontWeight:700, textTransform:"uppercase", letterSpacing:".1em" }}>Módulos del sistema</span>
             <h2 style={{ fontSize:"clamp(26px,4vw,46px)", fontWeight:800, marginTop:12, letterSpacing:"-0.02em" }}>
               Todo lo que ASOPISTAR gestiona
             </h2>
           </div>
-          <div className={`services-grid reveal${r4.visible?" visible":""}`}>
+          <div className={`services-grid reveal${r4Visible?" visible":""}`}>
             {services.map(({ icon,title,desc }) => (
               <div key={title} className="card-h" style={{
                 background:"rgba(255,255,255,.025)", border:"1px solid rgba(255,255,255,.08)",
@@ -620,7 +619,7 @@ export default function LandingPage() {
       ════════════════════════════════ */}
       <section className="section-pad" style={{ padding:"90px 5%" }}>
         <div style={{ maxWidth:1280, margin:"0 auto" }}>
-          <div ref={r5.ref} className={`mision-box reveal${r5.visible?" visible":""}`} style={{
+          <div ref={r5Ref} className={`mision-box reveal${r5Visible?" visible":""}`} style={{
             background:"linear-gradient(135deg,rgba(20,184,166,.08),rgba(6,182,212,.05))",
             border:"1px solid rgba(20,184,166,.15)", borderRadius:28,
             padding:"64px 56px", textAlign:"center", position:"relative", overflow:"hidden",
@@ -655,7 +654,7 @@ export default function LandingPage() {
       ════════════════════════════════ */}
       <section id="contacto" className="section-pad" style={{ padding:"90px 5%" }}>
         <div style={{ maxWidth:1280, margin:"0 auto" }}>
-          <div ref={r6.ref} className={`reveal${r6.visible?" visible":""}`} style={{ textAlign:"center" }}>
+          <div ref={r6Ref} className={`reveal${r6Visible?" visible":""}`} style={{ textAlign:"center" }}>
             <span style={{ fontSize:12, color:"#14B8A6", fontWeight:700, textTransform:"uppercase", letterSpacing:".1em" }}>¿Listo para empezar?</span>
             <h2 style={{
               fontSize:"clamp(28px,5vw,58px)", fontWeight:900,

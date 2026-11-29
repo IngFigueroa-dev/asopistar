@@ -3,23 +3,24 @@ import { useState, useEffect } from 'react'
 import {
   UserCog, Search, RefreshCw, ToggleLeft, ToggleRight,
   Key, ShieldCheck, X, CheckCircle, XCircle, Clock,
-  AlertCircle, MinusCircle, Mail, Calendar, Hash,
-  Users, AlertTriangle
+  AlertCircle, MinusCircle, Mail, Calendar, Users, AlertTriangle
 } from 'lucide-react'
 import api from '../../services/api'
 
 // ── Constantes de dominio (sin cambios) ──────────────────────────
-const ROLES_DISPONIBLES = [
-  { id: 2,  nombre: 'Administrador General' },
-  { id: 3,  nombre: 'Productor' },
-  { id: 4,  nombre: 'Biólogo' },
-  { id: 5,  nombre: 'Gerente de Planta' },
-  { id: 6,  nombre: 'Personal Cuarto Frío' },
-  { id: 7,  nombre: 'Contadora' },
-  { id: 8,  nombre: 'Secretaria' },
-  { id: 9,  nombre: 'Gerente Comercial' },
-  { id: 10, nombre: 'Vendedor de Insumos' },
-]
+// Los roles se leen de la base (GET /roles) y se buscan por NOMBRE, no por
+// un ID escrito a mano (los IDs cambian de una base a otra).
+const ROL_LABEL = {
+  ADMINISTRADOR_GENERAL: 'Administrador General',
+  PRODUCTOR:             'Productor',
+  BIOLOGO:               'Biólogo',
+  GERENTE_PLANTA:        'Gerente de Planta',
+  PERSONAL_CUARTO_FRIO:  'Personal Cuarto Frío',
+  CONTADORA:             'Contadora',
+  SECRETARIA:            'Secretaria',
+  GERENTE_COMERCIAL:     'Gerente Comercial',
+  VENDEDOR_INSUMOS:      'Vendedor de Insumos',
+}
 
 // ── Helpers de presentación (tokens del Design System ASOPISTAR) ─
 const ESTADO_LABEL = {
@@ -86,7 +87,18 @@ function GestionUsuarios() {
   const [procesando, setProcesando] = useState(false)
   const [mensaje, setMensaje]       = useState({ tipo: '', texto: '' })
 
-  useEffect(() => { cargar() }, [])
+  const [rolesDisponibles, setRolesDisponibles] = useState([])
+
+  useEffect(() => {
+    api.get('/roles')
+      .then(res => setRolesDisponibles(
+        res.data
+          .filter(r => ROL_LABEL[r.nombre])
+          .sort((a, b) => Object.keys(ROL_LABEL).indexOf(a.nombre) - Object.keys(ROL_LABEL).indexOf(b.nombre))
+          .map(r => ({ id: r.idRol, nombre: ROL_LABEL[r.nombre] }))
+      ))
+      .catch(() => setMensaje({ tipo: 'error', texto: 'No se pudieron cargar los roles.' }))
+  }, [])
 
   // ── Lógica original (sin modificar) ────────────────────────────
   const cargar = async () => {
@@ -100,6 +112,9 @@ function GestionUsuarios() {
       setLoading(false)
     }
   }
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
+  useEffect(() => { cargar() }, [])
 
   const abrirModal = (tipo, usuario) => {
     setModal({ tipo, usuario })
@@ -451,7 +466,7 @@ function GestionUsuarios() {
               <CampoForm label="Nuevo rol *">
                 <SelectForm value={form.idRol || ''} onChange={v => setForm({ ...form, idRol: v })}>
                   <option value="">-- Selecciona --</option>
-                  {ROLES_DISPONIBLES.map(r => (
+                  {rolesDisponibles.map(r => (
                     <option key={r.id} value={r.id}>{r.nombre}</option>
                   ))}
                 </SelectForm>

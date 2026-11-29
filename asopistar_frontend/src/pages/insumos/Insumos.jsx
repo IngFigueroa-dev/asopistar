@@ -108,8 +108,9 @@ export default function Insumos() {
     } finally {
       setLoading(false)
     }
-  }, [esProductor])
+  }, [esProductor, esContadora])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
   useEffect(() => { cargarDatos() }, [cargarDatos])
 
   const tabsVisibles = esProductor

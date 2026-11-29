@@ -18,6 +18,8 @@ public class GlobalExceptionHandler {
         Map<String, Object> error = new HashMap<>();
         error.put("status", HttpStatus.NOT_FOUND.value());
         error.put("mensaje", ex.getMessage());
+        // "message" duplica "mensaje": varias pantallas del frontend leen esa clave
+        error.put("message", ex.getMessage());
         error.put("timestamp", LocalDateTime.now().toString());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
@@ -28,6 +30,8 @@ public class GlobalExceptionHandler {
         Map<String, Object> error = new HashMap<>();
         error.put("status", HttpStatus.UNPROCESSABLE_ENTITY.value());
         error.put("mensaje", ex.getMessage());
+        // "message" duplica "mensaje": varias pantallas del frontend leen esa clave
+        error.put("message", ex.getMessage());
         error.put("timestamp", LocalDateTime.now().toString());
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(error);
     }

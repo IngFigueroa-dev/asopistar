@@ -3,6 +3,7 @@ package com.config.spring.asopistar.asopistar_backend.controller;
 import com.config.spring.asopistar.asopistar_backend.dto.request.VentaInsumoRequestDTO;
 import com.config.spring.asopistar.asopistar_backend.dto.response.VentaInsumoResponseDTO;
 import com.config.spring.asopistar.asopistar_backend.service.VentaInsumoService;
+import com.config.spring.asopistar.asopistar_backend.security.AccesoProductor;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,21 +18,26 @@ import java.util.List;
 public class VentaInsumoController {
 
     private final VentaInsumoService ventaInsumoService;
+    private final AccesoProductor accesoProductor;
 
     @GetMapping
     public ResponseEntity<List<VentaInsumoResponseDTO>> listarTodas() {
-        return ResponseEntity.ok(ventaInsumoService.listarTodas());
+        return ResponseEntity.ok(accesoProductor.soloPropios(
+            ventaInsumoService.listarTodas(), VentaInsumoResponseDTO::getIdProductor));
     }
 
     @GetMapping("/productor/{idProductor}")
     public ResponseEntity<List<VentaInsumoResponseDTO>> listarPorProductor(
             @PathVariable Integer idProductor) {
+        accesoProductor.exigirPropio(idProductor);
         return ResponseEntity.ok(ventaInsumoService.listarPorProductor(idProductor));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<VentaInsumoResponseDTO> buscarPorId(@PathVariable Integer id) {
-        return ResponseEntity.ok(ventaInsumoService.buscarPorId(id));
+        VentaInsumoResponseDTO venta = ventaInsumoService.buscarPorId(id);
+        accesoProductor.exigirPropio(venta.getIdProductor());
+        return ResponseEntity.ok(venta);
     }
 
     @PostMapping

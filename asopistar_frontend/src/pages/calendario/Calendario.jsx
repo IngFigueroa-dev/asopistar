@@ -134,6 +134,12 @@ function StyledInput({ as: Tag = 'input', ...props }) {
   )
 }
 
+/* horaProgramada llega como fecha y hora ("2026-11-30T08:00:00"): se muestra solo HH:mm */
+const horaDeTurno = (valor) => {
+  const txt = String(valor)
+  return (txt.includes('T') ? txt.split('T')[1] : txt).substring(0, 5)
+}
+
 /* ─── Componente principal ──────────────────────────────────────────────────── */
 function Calendario() {
   const rol         = localStorage.getItem('rol') || ''
@@ -155,14 +161,27 @@ function Calendario() {
   /* ── Carga de turnos ── */
   const cargarTurnos = useCallback(async () => {
     try {
-      const res = esProductor
-        ? await api.get(`/turnos-pesca/productor/${idProductor}`)
-        : await api.get('/turnos-pesca/ordenados')
-      setTurnos(res.data)
+      if (esProductor) {
+        const res = await api.get(`/turnos-pesca/productor/${idProductor}`)
+        setTurnos(res.data)
+      } else {
+        // /ordenados solo trae PENDIENTE y CONFIRMADO (en orden de prioridad).
+        // Se agrega el historial (REALIZADO y CANCELADO) para que esas pestañas
+        // no aparezcan siempre en 0.
+        const [resActivos, resTodos] = await Promise.all([
+          api.get('/turnos-pesca/ordenados'),
+          api.get('/turnos-pesca'),
+        ])
+        const historial = resTodos.data
+          .filter(t => t.estado !== 'PENDIENTE' && t.estado !== 'CONFIRMADO')
+          .sort((a, b) => String(b.fechaProgramada).localeCompare(String(a.fechaProgramada)))
+        setTurnos([...resActivos.data, ...historial])
+      }
     } catch (err) { console.error('Error cargando turnos:', err) }
     finally { setLoading(false) }
   }, [esProductor, idProductor])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
   useEffect(() => { cargarTurnos() }, [cargarTurnos])
 
   /* ── Abrir modal ── */
@@ -365,7 +384,7 @@ function Calendario() {
                 className="cal-chip-active"
                 style={{
                   display:'flex', alignItems:'center', gap:7,
-                  padding:'7px 14px', borderRadius:10, border:'none',
+                  padding:'7px 14px', borderRadius:10,
                   fontWeight:600, fontSize:13, cursor:'pointer',
                   background: activo ? f.color : T.card,
                   color:       activo ? '#fff' : T.txt2,
@@ -554,7 +573,7 @@ function Calendario() {
                       <Clock size={13} color={T.muted} style={{ marginLeft:4 }} />
                       <span style={{ fontSize:13, color:T.txt2 }}>
                         {t.horaProgramada
-                          ? String(t.horaProgramada).substring(0, 5)
+                          ? horaDeTurno(t.horaProgramada)
                           : '—'}
                       </span>
                     </div>

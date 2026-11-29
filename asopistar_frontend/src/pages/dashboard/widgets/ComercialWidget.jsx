@@ -7,7 +7,6 @@ function PrediccionComercial({ data }) {
   if (!data) return null
   const alertas = []
   const preparados = data.enviosPreparados ?? 0
-  const enCamino   = data.enviosEnCamino   ?? 0
   const entregados = data.enviosEntregadosMes ?? 0
   const total      = data.enviosTotal ?? 0
 

@@ -149,8 +149,6 @@ function Procesamiento() {
   const onFocus = e => { e.target.style.borderColor = T.teal; e.target.style.boxShadow = '0 0 0 3px rgba(20,184,166,0.12)' }
   const onBlur  = e => { e.target.style.borderColor = '#E2E8F0'; e.target.style.boxShadow = 'none' }
 
-  useEffect(() => { cargar() }, [])
-
   /* ── LÓGICA DE NEGOCIO (SIN MODIFICAR) ── */
   const cargar = async () => {
     try {
@@ -160,6 +158,9 @@ function Procesamiento() {
     } catch (err) { console.error(err) }
     finally { setLoading(false) }
   }
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
+  useEffect(() => { cargar() }, [])
 
   const grupos = procesamientos.reduce((acc, p) => {
     const key = p.idRecepcion

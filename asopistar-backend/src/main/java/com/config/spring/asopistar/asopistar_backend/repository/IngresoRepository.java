@@ -19,6 +19,9 @@ public interface IngresoRepository extends JpaRepository<Ingreso, Integer> {
 
     List<Ingreso> findByTipoOrigen(String tipoOrigen);
 
+    // Evita facturar dos veces el mismo envío (los ingresos anulados no cuentan)
+    boolean existsByEnvio_IdEnvioAndEstadoPagoNot(Integer idEnvio, String estadoPago);
+
     /**
      * Filtro flexible usado por IngresoServiceImpl.filtrar().
      * Todos los parámetros son opcionales (null = sin filtro).

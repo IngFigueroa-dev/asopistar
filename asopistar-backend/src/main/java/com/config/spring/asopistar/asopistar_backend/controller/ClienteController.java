@@ -29,7 +29,7 @@ public class ClienteController {
 
     // ── GET /clientes/activos  (para selects en otros módulos) ──
     @GetMapping("/activos")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR_GENERAL','ROLE_GERENTE_COMERCIAL','ROLE_GERENTE_PLANTA','ROLE_CONTADORA','ROLE_SECRETARIA')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR_GENERAL','ROLE_GERENTE_COMERCIAL','ROLE_GERENTE_PLANTA','ROLE_CONTADORA','ROLE_SECRETARIA','ROLE_PERSONAL_CUARTO_FRIO')")
     public ResponseEntity<List<ClienteResponseDTO>> listarActivos() {
         return ResponseEntity.ok(clienteService.listarActivos());
     }

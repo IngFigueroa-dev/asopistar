@@ -1,5 +1,5 @@
 // src/pages/dashboard/widgets/FinanzasWidget.jsx
-import { DollarSign, TrendingUp, AlertCircle, CreditCard } from 'lucide-react'
+import { TrendingUp, AlertCircle, CreditCard } from 'lucide-react'
 import KpiCard    from '../../../components/ui/KpiCard'
 import WidgetShell from '../../../components/ui/WidgetShell'
 

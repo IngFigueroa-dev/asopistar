@@ -84,6 +84,11 @@ public class IngresoServiceImpl implements IngresoService {
             Envio e = envioRepo.findById(req.getIdEnvio())
                     .orElseThrow(() -> new ResourceNotFoundException(
                             "Envío no encontrado: " + req.getIdEnvio()));
+            if (ingresoRepo.existsByEnvio_IdEnvioAndEstadoPagoNot(e.getIdEnvio(), "ANULADO")) {
+                throw new BusinessException("El envío " +
+                        (e.getCodigoGuia() != null ? e.getCodigoGuia() : "#" + e.getIdEnvio()) +
+                        " ya tiene un ingreso registrado. Anule ese ingreso antes de registrar otro.");
+            }
             ingreso.setEnvio(e);
         }
 

@@ -82,13 +82,18 @@ const ModalRegistrarIngreso = ({ onClose, onSuccess }) => {
     const load = async () => {
       setLoadingForm(true);
       try {
-        const [cRes, eRes, pRes] = await Promise.all([
+        const [cRes, eRes, pRes, iRes] = await Promise.all([
           api.get("/clientes"),
           api.get("/envios"),
           api.get("/productores/activos"),
+          api.get("/ingresos"),
         ]);
         setClientes(cRes.data);
-        setEnvios(eRes.data.filter((e) => e.estado === "ENTREGADO"));
+        // Solo envíos entregados que todavía no tienen un ingreso (no anulado)
+        const facturados = new Set(
+          iRes.data.filter((i) => i.idEnvio && i.estadoPago !== "ANULADO").map((i) => i.idEnvio)
+        );
+        setEnvios(eRes.data.filter((e) => e.estado === "ENTREGADO" && !facturados.has(e.idEnvio)));
         setProductores(pRes.data);
       } catch (err) {
         const s = err.response?.status;
@@ -112,7 +117,6 @@ const ModalRegistrarIngreso = ({ onClose, onSuccess }) => {
   // Helpers para clasificar el tipo seleccionado
   const esVentaPescado    = form.tipoIngreso === "VENTA_PESCADO";
   const esVentaInsumos    = form.tipoIngreso === "VENTA_ALEVINOS" || form.tipoIngreso === "VENTA_CONCENTRADO";
-  const esOtro            = form.tipoIngreso === "OTRO";
 
   const handleSubmit = async () => {
     setError("");
@@ -122,7 +126,8 @@ const ModalRegistrarIngreso = ({ onClose, onSuccess }) => {
     setSubmitting(true);
     try {
       await api.post("/ingresos", {
-        fecha:         form.fecha ? new Date(form.fecha).toISOString() : null,
+        // Se envía la hora local tal cual (sin pasar a UTC); antes quedaba corrida 5 horas
+        fecha:         form.fecha ? `${form.fecha}:00` : null,
         concepto:      form.concepto.trim(),
         tipoIngreso:   form.tipoIngreso,
         valorTotal:    parseFloat(form.valorTotal),
@@ -219,7 +224,7 @@ const ModalRegistrarIngreso = ({ onClose, onSuccess }) => {
                     <label className={labelCls}>Envío asociado (opcional)</label>
                     <select name="idEnvio" value={form.idEnvio} onChange={handleChange} className={inputCls}>
                       <option value="">Sin envío asociado</option>
-                      {envios.map((e) => <option key={e.idEnvio} value={e.idEnvio}>#{e.idEnvio} — {e.destinoCiudad} — {fmtDate(e.fechaEnvio)}</option>)}
+                      {envios.map((e) => <option key={e.idEnvio} value={e.idEnvio}>{e.codigoGuia || `#${e.idEnvio}`} — {e.destinoCiudad} — {fmtDate(e.fechaEnvio)}</option>)}
                     </select>
                   </div>
                 </div>
@@ -285,6 +290,7 @@ const ModalDetalleIngreso = ({ ingreso, onClose, onSuccess }) => {
 
   // ✅ FIX: carga con manejo de error visible al usuario
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
     setLoadingMetodos(true);
     setErrorMetodos("");
     api.get("/metodos-pago")
@@ -598,6 +604,7 @@ export default function Ingresos() {
     }
   }, [filtroEstado, filtroTipo]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga de datos desde la API; el estado se actualiza con la respuesta
   useEffect(() => { fetchData(); }, [fetchData]);
 
   const handleVerDetalle = async (ingreso) => {

@@ -136,14 +136,16 @@ public class SecurityConfig {
                     .hasAnyAuthority(ADMIN, GERENTE_PLANTA, CUARTO_FRIO, GERENTE_COMERCIAL, SECRETARIA)
 
                 // ── Clientes y puntos de venta ────────────────────────────────
+                // CUARTO_FRIO lee clientes activos para despachar lotes desde Almacenamiento
+                // (el detalle de cada endpoint se limita con @PreAuthorize en ClienteController)
                 .requestMatchers(HttpMethod.GET, "/clientes/**")
-                    .hasAnyAuthority(ADMIN, GERENTE_COMERCIAL, GERENTE_PLANTA, CONTADORA, SECRETARIA)
+                    .hasAnyAuthority(ADMIN, GERENTE_COMERCIAL, GERENTE_PLANTA, CONTADORA, SECRETARIA, CUARTO_FRIO)
                 .requestMatchers(HttpMethod.POST, "/clientes/**")
                     .hasAnyAuthority(ADMIN, GERENTE_COMERCIAL, SECRETARIA)
                 .requestMatchers(HttpMethod.PUT, "/clientes/**")
                     .hasAnyAuthority(ADMIN, GERENTE_COMERCIAL, SECRETARIA)
                 .requestMatchers(HttpMethod.GET, "/puntos-venta/**")
-                    .hasAnyAuthority(ADMIN, GERENTE_COMERCIAL, GERENTE_PLANTA, SECRETARIA)
+                    .hasAnyAuthority(ADMIN, GERENTE_COMERCIAL, GERENTE_PLANTA, SECRETARIA, CUARTO_FRIO)
                 .requestMatchers(HttpMethod.POST, "/puntos-venta/**")
                     .hasAnyAuthority(ADMIN, GERENTE_COMERCIAL, SECRETARIA)
                 .requestMatchers(HttpMethod.PUT, "/puntos-venta/**")

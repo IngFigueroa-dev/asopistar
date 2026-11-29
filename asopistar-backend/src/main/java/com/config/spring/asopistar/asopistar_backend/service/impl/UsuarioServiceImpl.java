@@ -31,6 +31,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     private final HistorialSolicitudRepository historialRepository;
     private final PasswordEncoder             passwordEncoder;
     private final EmailService                emailService;
+    private final PerfilProductorHelper       perfilProductorHelper;
 
     // ── Consultas ────────────────────────────────────────────────────────────
 
@@ -122,6 +123,8 @@ public class UsuarioServiceImpl implements UsuarioService {
         Rol rol = findRolOrThrow(dto.getIdRol());
         u.setRol(rol);
         usuarioRepository.save(u);
+        // Si pasa a PRODUCTOR necesita su perfil de productor para usar la app
+        perfilProductorHelper.asegurarPerfilSiEsProductor(u);
     }
 
     @Override
@@ -345,9 +348,9 @@ public class UsuarioServiceImpl implements UsuarioService {
         u.setAprobadoPor(admin);
         usuarioRepository.save(u);
 
-        if ("PRODUCTOR".equalsIgnoreCase(u.getCargoSolicitado())) {
-            crearProductorDesdeUsuario(u);
-        }
+        // El perfil de productor depende del rol asignado por el admin,
+        // no del cargo que pidió la persona al registrarse.
+        perfilProductorHelper.asegurarPerfilSiEsProductor(u);
 
         historialRepository.save(HistorialSolicitud.builder()
             .usuario(u)
@@ -398,33 +401,6 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         log.info("Usuario {} rechazado por admin {}", u.getEmail(), admin.getEmail());
         return toResponseDTO(u);
-    }
-
-    // ── Creación automática de Productor al aprobar ───────────────────────────
-
-    private void crearProductorDesdeUsuario(Usuario u) {
-        if (productorRepository.existsByUsuarioIdUsuario(u.getIdUsuario())) {
-            log.warn("El usuario {} ya tiene un productor asociado. Se omite la creación.", u.getEmail());
-            return;
-        }
-
-        Productor productor = Productor.builder()
-            .nombre1(u.getNombre1())
-            .nombre2(u.getNombre2())
-            .apellido1(u.getApellido1())
-            .apellido2(u.getApellido2())
-            .documento(u.getDocumento())
-            .telefono(u.getTelefono())
-            .fechaIngreso(LocalDate.now())
-            .fechaNacimiento(u.getFechaNacimiento() != null ? u.getFechaNacimiento() : LocalDate.now())
-            .cantidadHijos(u.getCantidadHijos() != null ? u.getCantidadHijos() : 0)
-            .activo(true)
-            .direccion(u.getDireccion() != null ? u.getDireccion() : "")
-            .usuario(u)
-            .build();
-
-        productorRepository.save(productor);
-        log.info("Productor creado automáticamente para usuario: {}", u.getEmail());
     }
 
     // ── Helpers privados ─────────────────────────────────────────────────────

@@ -2,20 +2,26 @@
 import { useState, useEffect } from 'react'
 import { CheckCircle, XCircle, Eye, RefreshCw, Clock,
          Filter, Send, ShieldCheck, AlertTriangle, X, User,
-         Mail, Phone, MapPin, Calendar, Briefcase, FileText } from 'lucide-react'
+         Mail, Calendar, Briefcase } from 'lucide-react'
 import api from '../../services/api'
 
-const ROLES_DISPONIBLES = [
-  { id: null,  nombre: '-- Selecciona un rol --' },
-  { id: 3,  nombre: 'Productor' },
-  { id: 4,  nombre: 'Biólogo' },
-  { id: 5,  nombre: 'Gerente de Planta' },
-  { id: 6,  nombre: 'Personal Cuarto Frío' },
-  { id: 7,  nombre: 'Contadora' },
-  { id: 8,  nombre: 'Secretaria' },
-  { id: 9,  nombre: 'Gerente Comercial' },
-  { id: 10, nombre: 'Vendedor de Insumos' },
-]
+// Los roles se leen de la base (GET /roles) y se buscan por NOMBRE.
+// Antes los IDs estaban escritos a mano y, si en la base los IDs eran
+// distintos, se asignaba un rol equivocado (p. ej. Biólogo en vez de Productor).
+const ROL_LABEL = {
+  PRODUCTOR:            'Productor',
+  BIOLOGO:              'Biólogo',
+  GERENTE_PLANTA:       'Gerente de Planta',
+  PERSONAL_CUARTO_FRIO: 'Personal Cuarto Frío',
+  CONTADORA:            'Contadora',
+  SECRETARIA:           'Secretaria',
+  GERENTE_COMERCIAL:    'Gerente Comercial',
+  VENDEDOR_INSUMOS:     'Vendedor de Insumos',
+}
+
+// Convierte el cargo que escribió la persona al registrarse en el nombre del rol
+const normalizar = (t = '') =>
+  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, '_')
 
 const ESTADO_BADGE = {
   PENDIENTE_VERIFICACION: { label: 'Pendiente verificación', style: { background: '#FEF3C7', color: '#92400E' } },
@@ -76,8 +82,27 @@ function SolicitudesAcceso() {
   const [procesando, setProcesando]           = useState(false)
   const [exito, setExito]                     = useState('')
   const [error, setError]                     = useState('')
+  const [rolesDisponibles, setRolesDisponibles] = useState([])
 
-  useEffect(() => { cargar() }, [filtroEstado])
+  useEffect(() => {
+    api.get('/roles')
+      .then(res => setRolesDisponibles(
+        res.data
+          .filter(r => ROL_LABEL[r.nombre])
+          .sort((a, b) => Object.keys(ROL_LABEL).indexOf(a.nombre) - Object.keys(ROL_LABEL).indexOf(b.nombre))
+          .map(r => ({ id: r.idRol, nombre: ROL_LABEL[r.nombre], clave: r.nombre }))
+      ))
+      .catch(() => setError('No se pudieron cargar los roles. Recargue la página.'))
+  }, [])
+
+  const opcionesRol = [{ id: null, nombre: '-- Selecciona un rol --' }, ...rolesDisponibles]
+
+  // Preselecciona el rol que coincide con el cargo solicitado (el admin puede cambiarlo)
+  const rolSugerido = (usuario) => {
+    const cargo = normalizar(usuario?.cargoSolicitado)
+    const r = rolesDisponibles.find(x => x.clave === cargo || normalizar(x.nombre) === cargo)
+    return r ? String(r.id) : ''
+  }
 
   const cargar = async () => {
     setLoading(true)
@@ -105,10 +130,13 @@ function SolicitudesAcceso() {
     }
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect -- carga de datos desde la API; se recarga solo cuando cambia el filtro
+  useEffect(() => { cargar() }, [filtroEstado])
+
   const abrirModal = (usuario, tipo) => {
     setDetalle(usuario)
     setModalTipo(tipo)
-    setRolSeleccionado('')
+    setRolSeleccionado(rolSugerido(usuario))
     setMotivoRechazo('')
     setObservacionManual('')
     setExito('')
@@ -463,7 +491,7 @@ function SolicitudesAcceso() {
                     onChange={setRolSeleccionado}
                     focusColor={ACCION_TOKEN.aprobar.solid}
                   >
-                    {ROLES_DISPONIBLES.map(r => (
+                    {opcionesRol.map(r => (
                       <option key={r.id ?? 'none'} value={r.id ?? ''} disabled={!r.id}>{r.nombre}</option>
                     ))}
                   </SelectModal>
@@ -529,7 +557,7 @@ function SolicitudesAcceso() {
                       onChange={setRolSeleccionado}
                       focusColor={ACCION_TOKEN['aprobar-manual'].solid}
                     >
-                      {ROLES_DISPONIBLES.map(r => (
+                      {opcionesRol.map(r => (
                         <option key={r.id ?? 'none'} value={r.id ?? ''} disabled={!r.id}>{r.nombre}</option>
                       ))}
                     </SelectModal>

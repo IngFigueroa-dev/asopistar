@@ -27,7 +27,7 @@ public class CapacidadCuartoFrioController {
 
     // GET /capacidad-cuarto-frio  — consultar capacidad actual
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR_GENERAL','ROLE_GERENTE_PLANTA','ROLE_PERSONAL_CUARTO_FRIO')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR_GENERAL','ROLE_GERENTE_PLANTA','ROLE_PERSONAL_CUARTO_FRIO','ROLE_SECRETARIA')")
     public ResponseEntity<CapacidadCuartoFrioResponseDTO> obtener() {
         return ResponseEntity.ok(buildDTO());
     }

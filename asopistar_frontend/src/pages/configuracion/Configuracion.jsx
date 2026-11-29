@@ -24,7 +24,7 @@ const ACCENTS = {
 // ════════════════════════════════════════════════════════════════
 function Configuracion() {
   const {
-    estado, contraste, texto, cursor,
+    contraste, texto, cursor,
     ciclarContraste, ciclarTexto, ciclarCursor,
     resetear, hayAlgoActivo,
   } = useAccessibility()

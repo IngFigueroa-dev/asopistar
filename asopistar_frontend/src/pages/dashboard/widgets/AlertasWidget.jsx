@@ -120,7 +120,6 @@ function AlertasWidget({ data, loading, error, onRetry }) {
 
 function AlertaItem({ alerta }) {
   const cfg = PRIORIDAD_CONFIG[alerta.prioridad] || PRIORIDAD_CONFIG.BAJA
-  const Icon = cfg.icon
 
   return (
     <div className={`flex items-start gap-3 p-3.5 rounded-lg border ${cfg.bg} ${cfg.border}`}>
